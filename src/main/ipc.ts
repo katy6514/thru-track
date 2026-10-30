@@ -11,6 +11,7 @@ import {
   type StartedUploadServer
 } from './photoUploadServer'
 import { interpolatePosition } from '../shared/positionInterpolator'
+import { groupPhotosByTripDate } from '../shared/groupPhotosByTripDate'
 import {
   detectTimezoneOffset,
   suggestBetterTrack,
@@ -25,6 +26,7 @@ import type {
   PendingPhoto,
   PhotoImportNeedsOffset,
   PhotoImportResult,
+  TripPhotoImportResult,
   Message
 } from '../shared/types'
 
@@ -248,40 +250,14 @@ export function registerIpcHandlers(): void {
     return imported
   }
 
-  // Shared by the file-picker import below and the phone-upload path (ipc channel photoUpload:*
-  // further down): given a batch of file paths already sitting on disk — wherever they came from
-  // — extracts EXIF and either returns a finalized import or hands back a pending batch awaiting
-  // offset confirmation. Keeping this in one place means both import paths apply identical
-  // EXIF/GPS/timezone-offset matching logic.
-  async function buildPhotoImportResult(
-    trackId: number,
-    filePaths: string[]
-  ): Promise<PhotoImportResult | PhotoImportNeedsOffset> {
-    if (filePaths.length === 0) return { photos: [], duplicatesSkipped: 0 }
-
-    // Fetched once up front rather than per-photo: every photo in this batch is imported against
-    // the same track, so its points/timed-ness don't change mid-loop.
-    const points = repository.getTrackPoints(trackId)
-    const isTimed = points.length > 0 && points[0].timestamp !== null
-
-    // Extract EXIF and hash every file, but don't finalize (copy/DB-insert) anything yet — that
-    // only happens once any offset-confirmation step below has been resolved. A file whose
-    // content hash matches a photo already stored for this track — or an earlier file in this
-    // same batch, e.g. the same photo picked twice — is dropped here rather than re-imported;
-    // `duplicatesSkipped` carries the count back so the hiker isn't left wondering why they
-    // picked 5 files but only got 3.
+  // Reads each file exactly once — extracting EXIF and hashing are independent of which track a
+  // photo ends up under, so a trip-level import (which doesn't know each file's target track
+  // until after this step; see photos:importForTrip) never re-reads a file from disk for it.
+  async function extractPendingPhotos(filePaths: string[]): Promise<PendingPhoto[]> {
     const pending: PendingPhoto[] = []
-    const seenHashes = new Set<string>()
-    let duplicatesSkipped = 0
     for (const filePath of filePaths) {
       const buffer = await readFile(filePath)
       const contentHash = hashPhotoContent(buffer)
-      if (seenHashes.has(contentHash) || repository.photoContentHashExists(trackId, contentHash)) {
-        duplicatesSkipped++
-        continue
-      }
-      seenHashes.add(contentHash)
-
       const exif = await extractExifData(buffer)
       pending.push({
         filePath,
@@ -290,6 +266,44 @@ export function registerIpcHandlers(): void {
         exifLng: exif.lng,
         contentHash
       })
+    }
+    return pending
+  }
+
+  // Shared by the file-picker import, the phone-upload path (ipc channel photoUpload:* further
+  // down), and the trip-level import below: given a batch already extracted by
+  // extractPendingPhotos, de-dups it against one specific track and either returns a finalized
+  // import or hands back a pending batch awaiting offset confirmation. Keeping this in one place
+  // means every import path applies identical dedup/timezone-offset matching logic.
+  async function buildPhotoImportResult(
+    trackId: number,
+    allPending: PendingPhoto[]
+  ): Promise<PhotoImportResult | PhotoImportNeedsOffset> {
+    if (allPending.length === 0) return { photos: [], duplicatesSkipped: 0 }
+
+    // Fetched once up front rather than per-photo: every photo in this batch is imported against
+    // the same track, so its points/timed-ness don't change mid-loop.
+    const points = repository.getTrackPoints(trackId)
+    const isTimed = points.length > 0 && points[0].timestamp !== null
+
+    // Don't finalize (copy/DB-insert) anything yet — that only happens once any
+    // offset-confirmation step below has been resolved. A file whose content hash matches a
+    // photo already stored for this track — or an earlier file in this same batch, e.g. the same
+    // photo picked twice — is dropped here rather than re-imported; `duplicatesSkipped` carries
+    // the count back so the hiker isn't left wondering why they picked 5 files but only got 3.
+    const pending: PendingPhoto[] = []
+    const seenHashes = new Set<string>()
+    let duplicatesSkipped = 0
+    for (const photo of allPending) {
+      if (
+        seenHashes.has(photo.contentHash) ||
+        repository.photoContentHashExists(trackId, photo.contentHash)
+      ) {
+        duplicatesSkipped++
+        continue
+      }
+      seenHashes.add(photo.contentHash)
+      pending.push(photo)
     }
 
     // A timezone offset can only be detected when there's both a track clock to compare against
@@ -343,7 +357,67 @@ export function registerIpcHandlers(): void {
       })
       if (result.canceled || result.filePaths.length === 0)
         return { photos: [], duplicatesSkipped: 0 }
-      return buildPhotoImportResult(trackId, result.filePaths)
+      return buildPhotoImportResult(trackId, await extractPendingPhotos(result.filePaths))
+    }
+  )
+
+  // Imports a whole trip's photos at once, auto-sorted into whichever existing track matches each
+  // photo's own date (see groupPhotosByTripDate) — the common real-world shape (one camera roll
+  // for a multi-day trip, dumped in all together) rather than importing day by day. Each matched
+  // day still goes through buildPhotoImportResult above, so dedup and interpolation behave
+  // identically to a normal single-track import; a day that comes back needing an offset
+  // confirmation is deliberately NOT auto-imported (see TripPhotoImportResult's own doc comment)
+  // — surfaced in `needsAttention` instead, left for the hiker to re-import via that one track's
+  // own Import Photos. Shared by the file-picker handler and the trip-level phone-upload path
+  // further down, same as buildPhotoImportResult is shared between the track-level versions of
+  // those two paths.
+  async function importPhotosForTrip(
+    tripId: number,
+    filePaths: string[]
+  ): Promise<TripPhotoImportResult> {
+    const pending = await extractPendingPhotos(filePaths)
+    const tracks = repository.listTracksForTrip(tripId)
+    const tracksByDate = new Map(tracks.map((t) => [t.date, t]))
+    const { groups, unmatchedCount } = groupPhotosByTripDate(
+      pending,
+      tracks.map((t) => t.date)
+    )
+
+    let importedCount = 0
+    let duplicatesSkipped = 0
+    const needsAttention: TripPhotoImportResult['needsAttention'] = []
+
+    for (const { date, photos: groupPending } of groups) {
+      const track = tracksByDate.get(date) as Track
+      const groupResult = await buildPhotoImportResult(track.id, groupPending)
+      if ('needsOffsetConfirm' in groupResult) {
+        needsAttention.push({
+          trackId: track.id,
+          trackName: track.name,
+          date: track.date,
+          photoCount: groupPending.length
+        })
+        continue
+      }
+      importedCount += groupResult.photos.length
+      duplicatesSkipped += groupResult.duplicatesSkipped
+    }
+
+    return { importedCount, duplicatesSkipped, needsAttention, unmatchedCount }
+  }
+
+  ipcMain.handle(
+    'photos:importForTrip',
+    async (event, tripId: number): Promise<TripPhotoImportResult | null> => {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      if (!window) throw new Error('No window found for the requesting renderer')
+      const result = await dialog.showOpenDialog(window, {
+        title: 'Import photos',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'heic', 'heif'] }]
+      })
+      if (result.canceled || result.filePaths.length === 0) return null
+      return importPhotosForTrip(tripId, result.filePaths)
     }
   )
 
@@ -374,15 +448,41 @@ export function registerIpcHandlers(): void {
       activeUploadServer?.stop()
       const window = BrowserWindow.fromWebContents(event.sender)
       const server = await startPhotoUploadServer((files) => {
-        buildPhotoImportResult(
-          trackId,
-          files.map((f) => f.filePath)
-        )
+        extractPendingPhotos(files.map((f) => f.filePath))
+          .then((pending) => buildPhotoImportResult(trackId, pending))
           .then((result) => {
             window?.webContents.send('photoUpload:batchReceived', result)
           })
           .catch((err) => {
             window?.webContents.send('photoUpload:batchError', String(err))
+          })
+      })
+      activeUploadServer = server
+      return { url: server.url, qrDataUri: server.qrDataUri }
+    }
+  )
+
+  // Same server/QR mechanism as photoUpload:start above, but for a trip-level import — uploaded
+  // files go through importPhotosForTrip's date-matching instead of landing on one specific
+  // track. Shares activeUploadServer/photoUpload:stop with the track-level session above (and the
+  // GPX one has its own, separate variable) since only one photo-upload session makes sense at a
+  // time regardless of which scope it was started from — starting either kind replaces whatever
+  // session, of either kind, was already running.
+  ipcMain.handle(
+    'photoUpload:startForTrip',
+    async (event, tripId: number): Promise<{ url: string; qrDataUri: string }> => {
+      activeUploadServer?.stop()
+      const window = BrowserWindow.fromWebContents(event.sender)
+      const server = await startPhotoUploadServer((files) => {
+        importPhotosForTrip(
+          tripId,
+          files.map((f) => f.filePath)
+        )
+          .then((result) => {
+            window?.webContents.send('photoUpload:tripBatchReceived', result)
+          })
+          .catch((err) => {
+            window?.webContents.send('photoUpload:tripBatchError', String(err))
           })
       })
       activeUploadServer = server

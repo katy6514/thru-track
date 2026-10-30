@@ -11,6 +11,7 @@ import type {
   PendingPhoto,
   PhotoImportNeedsOffset,
   PhotoImportResult,
+  TripPhotoImportResult,
   Message
 } from '../shared/types'
 
@@ -54,6 +55,8 @@ const api = {
     list: (trackId: number): Promise<Photo[]> => ipcRenderer.invoke('photos:list', trackId),
     import: (trackId: number): Promise<PhotoImportResult | PhotoImportNeedsOffset> =>
       ipcRenderer.invoke('photos:import', trackId),
+    importForTrip: (tripId: number): Promise<TripPhotoImportResult | null> =>
+      ipcRenderer.invoke('photos:importForTrip', tripId),
     importWithOffset: (
       trackId: number,
       pending: PendingPhoto[],
@@ -73,6 +76,8 @@ const api = {
   photoUpload: {
     start: (trackId: number): Promise<{ url: string; qrDataUri: string }> =>
       ipcRenderer.invoke('photoUpload:start', trackId),
+    startForTrip: (tripId: number): Promise<{ url: string; qrDataUri: string }> =>
+      ipcRenderer.invoke('photoUpload:startForTrip', tripId),
     stop: (): Promise<void> => ipcRenderer.invoke('photoUpload:stop'),
     onBatchReceived: (
       callback: (result: PhotoImportResult | PhotoImportNeedsOffset) => void
@@ -88,6 +93,17 @@ const api = {
       const listener = (_event: IpcRendererEvent, message: string): void => callback(message)
       ipcRenderer.on('photoUpload:batchError', listener)
       return () => ipcRenderer.removeListener('photoUpload:batchError', listener)
+    },
+    onTripBatchReceived: (callback: (result: TripPhotoImportResult) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, result: TripPhotoImportResult): void =>
+        callback(result)
+      ipcRenderer.on('photoUpload:tripBatchReceived', listener)
+      return () => ipcRenderer.removeListener('photoUpload:tripBatchReceived', listener)
+    },
+    onTripBatchError: (callback: (message: string) => void): (() => void) => {
+      const listener = (_event: IpcRendererEvent, message: string): void => callback(message)
+      ipcRenderer.on('photoUpload:tripBatchError', listener)
+      return () => ipcRenderer.removeListener('photoUpload:tripBatchError', listener)
     }
   },
   gpxUpload: {

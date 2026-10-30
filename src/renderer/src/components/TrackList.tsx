@@ -6,9 +6,11 @@ import type {
   Track,
   TrackPoint,
   GpxImportNeedsDate,
-  GpxImportNeedsStartDate
+  GpxImportNeedsStartDate,
+  TripPhotoImportResult
 } from '../../../shared/types'
 import { cleanErrorMessage } from '../cleanErrorMessage'
+import { formatTrackDate } from '../formatTrackDate'
 import { splitTrackIntoSegments } from '../../../shared/splitTrackSegments'
 import { groupTracksByState } from '../../../shared/groupTracksByState'
 import { addBaseLayers, attachClickToZoom, trackColor } from '../mapBaseLayers'
@@ -61,10 +63,30 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
   const [startingGpxUpload, setStartingGpxUpload] = useState(false)
   const [gpxUploadError, setGpxUploadError] = useState('')
 
+  // The whole trip's camera roll at once, auto-sorted by date into whichever track already
+  // exists for each photo's day — see photos:importForTrip in ipc.ts for how matching works.
+  // Both the file-picker path and the phone-upload path below share this same result/error
+  // display, since they're just two ways of feeding the same trip-level import.
+  const [importingPhotosForTrip, setImportingPhotosForTrip] = useState(false)
+  const [photoImportSummary, setPhotoImportSummary] = useState<TripPhotoImportResult | null>(null)
+  const [photoImportError, setPhotoImportError] = useState('')
+
+  // Set while a trip-level phone photo-upload session is running — same mechanism as
+  // gpxUploadSession above, just for photos instead of a GPX file. A separate session/QR from
+  // the track-level photo uploader on TrackDetail, same reasoning as the GPX one.
+  const [photoUploadSession, setPhotoUploadSession] = useState<{
+    url: string
+    qrDataUri: string
+  } | null>(null)
+  const [startingPhotoUpload, setStartingPhotoUpload] = useState(false)
+
   // The two ways to add a track (file picker, phone QR) collapse into one "Add track" button
-  // that pops this menu open rather than showing both as separate top-level buttons.
+  // that pops this menu open rather than showing both as separate top-level buttons — same
+  // pattern for the two ways to import photos below.
   const [showAddMenu, setShowAddMenu] = useState(false)
   const addMenuRef = useRef<HTMLDivElement>(null)
+  const [showAddPhotosMenu, setShowAddPhotosMenu] = useState(false)
+  const addPhotosMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!showAddMenu) return
@@ -77,6 +99,17 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [showAddMenu])
 
+  useEffect(() => {
+    if (!showAddPhotosMenu) return
+    const handleClickOutside = (e: MouseEvent): void => {
+      if (addPhotosMenuRef.current && !addPhotosMenuRef.current.contains(e.target as Node)) {
+        setShowAddPhotosMenu(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [showAddPhotosMenu])
+
   const refresh = async (): Promise<void> => {
     setTracks(await window.api.tracks.list(trip.id))
   }
@@ -84,6 +117,8 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
   useEffect(() => {
     refresh()
     setOpenState(null)
+    setPhotoImportSummary(null)
+    setPhotoImportError('')
   }, [trip.id])
 
   // Fetches every listed track's own points whenever the track list changes (a fresh import, a
@@ -191,9 +226,11 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
   useEffect(() => {
     // A GPX-upload session is scoped to the trip it was started from — switching trips (or
     // unmounting, e.g. navigating back to the trip list) must not leave a server running, so
-    // stop it here rather than requiring an explicit "Done" click every time.
+    // stop it here rather than requiring an explicit "Done" click every time. Same reasoning for
+    // the trip-level photo-upload session.
     return () => {
       window.api.gpxUpload.stop()
+      window.api.photoUpload.stop()
     }
   }, [trip.id])
 
@@ -245,6 +282,38 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
     setGpxUploadSession(null)
   }
 
+  const handleImportPhotosForTrip = async (): Promise<void> => {
+    setPhotoImportError('')
+    setPhotoImportSummary(null)
+    setImportingPhotosForTrip(true)
+    try {
+      const result = await window.api.photos.importForTrip(trip.id)
+      if (result) setPhotoImportSummary(result)
+    } catch (err) {
+      setPhotoImportError(cleanErrorMessage(err))
+    } finally {
+      setImportingPhotosForTrip(false)
+    }
+  }
+
+  const handleStartPhotoUpload = async (): Promise<void> => {
+    setStartingPhotoUpload(true)
+    setPhotoImportError('')
+    try {
+      const session = await window.api.photoUpload.startForTrip(trip.id)
+      setPhotoUploadSession(session)
+    } catch (err) {
+      setPhotoImportError(cleanErrorMessage(err))
+    } finally {
+      setStartingPhotoUpload(false)
+    }
+  }
+
+  const handleStopPhotoUpload = async (): Promise<void> => {
+    await window.api.photoUpload.stop()
+    setPhotoUploadSession(null)
+  }
+
   useEffect(() => {
     const unsubReceived = window.api.gpxUpload.onReceived(applyGpxImportResult)
     const unsubError = window.api.gpxUpload.onError(setGpxUploadError)
@@ -253,6 +322,21 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
       unsubError()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [trip.id])
+
+  useEffect(() => {
+    const unsubReceived = window.api.photoUpload.onTripBatchReceived((result) => {
+      setPhotoUploadSession(null)
+      setPhotoImportSummary(result)
+    })
+    const unsubError = window.api.photoUpload.onTripBatchError((message) => {
+      setPhotoUploadSession(null)
+      setPhotoImportError(message)
+    })
+    return () => {
+      unsubReceived()
+      unsubError()
+    }
   }, [trip.id])
 
   const handleConfirmDate = async (e: FormEvent): Promise<void> => {
@@ -371,7 +455,100 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
             </div>
           )}
         </div>
+        <div className="dropdown-menu" ref={addPhotosMenuRef}>
+          <button
+            type="button"
+            onClick={() => setShowAddPhotosMenu((v) => !v)}
+            disabled={importingPhotosForTrip || startingPhotoUpload}
+          >
+            {importingPhotosForTrip
+              ? 'Importing…'
+              : startingPhotoUpload
+                ? 'Starting…'
+                : 'Add photos ▾'}
+          </button>
+          {showAddPhotosMenu && (
+            <div className="dropdown-menu-options">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddPhotosMenu(false)
+                  handleImportPhotosForTrip()
+                }}
+              >
+                Import photos…
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddPhotosMenu(false)
+                  handleStartPhotoUpload()
+                }}
+                disabled={!!photoUploadSession}
+              >
+                Upload photos from phone…
+              </button>
+            </div>
+          )}
+        </div>
       </div>
+
+      {photoImportError && <p className="error">{photoImportError}</p>}
+
+      {photoUploadSession && (
+        <div className="phone-upload-panel">
+          <img
+            className="phone-upload-qr"
+            src={photoUploadSession.qrDataUri}
+            alt="QR code linking to the phone photo upload page"
+          />
+          <div className="phone-upload-info">
+            <p>
+              On your phone, scan this code or open{' '}
+              <span className="mono-inline">{photoUploadSession.url}</span> while it&apos;s on the
+              same wifi network (or tethered to this computer&apos;s hotspot).
+            </p>
+            <p className="phone-upload-hint">
+              Photos you send there are auto-sorted into their matching day, same as Import photos.
+            </p>
+            <button type="button" onClick={handleStopPhotoUpload}>
+              Stop phone upload
+            </button>
+          </div>
+        </div>
+      )}
+
+      {photoImportSummary && (
+        <div className="offset-prompt">
+          <p>
+            Imported {photoImportSummary.importedCount}{' '}
+            {photoImportSummary.importedCount === 1 ? 'photo' : 'photos'}
+            {photoImportSummary.duplicatesSkipped > 0 &&
+              ` (${photoImportSummary.duplicatesSkipped} already imported, skipped)`}
+            .
+          </p>
+          {photoImportSummary.needsAttention.length > 0 && (
+            <p>
+              These days have photos that look like they need a timezone check — open each one and
+              use its own Import photos to bring them in:{' '}
+              {photoImportSummary.needsAttention
+                .map((t) => `${t.trackName} (${formatTrackDate(t.date)})`)
+                .join(', ')}
+              .
+            </p>
+          )}
+          {photoImportSummary.unmatchedCount > 0 && (
+            <p>
+              {photoImportSummary.unmatchedCount}{' '}
+              {photoImportSummary.unmatchedCount === 1 ? 'photo' : 'photos'} didn&apos;t match any
+              day in this trip (no date, or no track exists for that date yet).
+            </p>
+          )}
+          <button type="button" onClick={() => setPhotoImportSummary(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {gpxUploadSession && (
         <div className="phone-upload-panel">

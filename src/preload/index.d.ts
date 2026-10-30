@@ -10,6 +10,7 @@ import type {
   PendingPhoto,
   PhotoImportNeedsOffset,
   PhotoImportResult,
+  TripPhotoImportResult,
   Message
 } from '../shared/types'
 
@@ -45,6 +46,7 @@ interface Api {
   photos: {
     list: (trackId: number) => Promise<Photo[]>
     import: (trackId: number) => Promise<PhotoImportResult | PhotoImportNeedsOffset>
+    importForTrip: (tripId: number) => Promise<TripPhotoImportResult | null>
     importWithOffset: (
       trackId: number,
       pending: PendingPhoto[],
@@ -59,11 +61,14 @@ interface Api {
   }
   photoUpload: {
     start: (trackId: number) => Promise<{ url: string; qrDataUri: string }>
+    startForTrip: (tripId: number) => Promise<{ url: string; qrDataUri: string }>
     stop: () => Promise<void>
     onBatchReceived: (
       callback: (result: PhotoImportResult | PhotoImportNeedsOffset) => void
     ) => () => void
     onBatchError: (callback: (message: string) => void) => () => void
+    onTripBatchReceived: (callback: (result: TripPhotoImportResult) => void) => () => void
+    onTripBatchError: (callback: (message: string) => void) => () => void
   }
   gpxUpload: {
     start: (tripId: number) => Promise<{ url: string; qrDataUri: string }>

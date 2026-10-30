@@ -261,6 +261,8 @@ button:disabled {
 }
 
 .track-list-actions {
+  display: flex;
+  gap: 8px;
   margin-bottom: 24px;
 }
 

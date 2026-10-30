@@ -120,6 +120,21 @@ export interface PhotoImportResult {
   duplicatesSkipped: number
 }
 
+// Returned by `photos:importForTrip` — a whole-trip batch, auto-sorted into whichever existing
+// track matches each photo's own date (by EXIF timestamp), rather than the hiker having to import
+// day by day. Deliberately simpler than the per-track path: a day whose photos need a clock-offset
+// correction isn't auto-imported here at all (see `needsAttention`) — a multi-day batch offset
+// wizard isn't worth building for what should be the rare case, so that day is just left for the
+// hiker to re-import normally via that track's own Import Photos, which already handles it.
+export interface TripPhotoImportResult {
+  importedCount: number
+  duplicatesSkipped: number
+  needsAttention: { trackId: number; trackName: string; date: string; photoCount: number }[]
+  // Had no EXIF timestamp, or its date didn't match any track in this trip — not imported
+  // anywhere; the hiker can still import these manually once the right day's track exists.
+  unmatchedCount: number
+}
+
 // A satellite check-in message imported from a device export (issue #11). timestamp/lat/lng are
 // never null: a satellite messenger transmits its own GPS position with every message, so a
 // message is never dependent on the track's own timestamps/interpolation the way a photo would
