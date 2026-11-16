@@ -7,6 +7,7 @@ import type {
   Entry,
   GpxImportNeedsDate,
   GpxImportNeedsStartDate,
+  GpxBatchImportResult,
   Photo,
   PendingPhoto,
   PhotoImportNeedsOffset,
@@ -32,8 +33,9 @@ const api = {
     list: (tripId: number): Promise<Track[]> => ipcRenderer.invoke('tracks:list', tripId),
     importGpx: (
       tripId: number
-    ): Promise<Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate | null> =>
-      ipcRenderer.invoke('tracks:importGpx', tripId),
+    ): Promise<
+      Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate | GpxBatchImportResult | null
+    > => ipcRenderer.invoke('tracks:importGpx', tripId),
     importGpxWithDate: (tripId: number, gpxRaw: string, date: string): Promise<Track[]> =>
       ipcRenderer.invoke('tracks:importGpxWithDate', tripId, gpxRaw, date),
     importGpxWithStartDate: (tripId: number, gpxRaw: string, startDate: string): Promise<Track[]> =>

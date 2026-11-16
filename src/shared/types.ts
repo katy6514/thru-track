@@ -49,6 +49,18 @@ export interface GpxImportNeedsStartDate {
   segmentCount: number
 }
 
+// Returned by tracks:importGpx when more than one file was selected at once (multi-select file
+// picker). Every file that imported cleanly lands in importedTracks; a file that would otherwise
+// need a date/start-date prompt is deliberately NOT prompted for here — a multi-file sequential
+// prompt wizard isn't worth building for what should be the rare case (most GPX exports carry
+// real timestamps or a date-bearing filename) — it's named in needsAttention instead, left for
+// the hiker to import individually via the single-file flow, which already prompts for a date.
+export interface GpxBatchImportResult {
+  batchImport: true
+  importedTracks: Track[]
+  needsAttention: { filename: string }[]
+}
+
 // One plain-text journal entry per track (v1 is plain text only, no markdown/rich text).
 export interface Entry {
   id: number

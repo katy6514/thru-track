@@ -6,6 +6,7 @@ import type {
   Entry,
   GpxImportNeedsDate,
   GpxImportNeedsStartDate,
+  GpxBatchImportResult,
   Photo,
   PendingPhoto,
   PhotoImportNeedsOffset,
@@ -29,7 +30,9 @@ interface Api {
     list: (tripId: number) => Promise<Track[]>
     importGpx: (
       tripId: number
-    ) => Promise<Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate | null>
+    ) => Promise<
+      Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate | GpxBatchImportResult | null
+    >
     importGpxWithDate: (tripId: number, gpxRaw: string, date: string) => Promise<Track[]>
     importGpxWithStartDate: (tripId: number, gpxRaw: string, startDate: string) => Promise<Track[]>
     getPoints: (trackId: number) => Promise<TrackPoint[]>

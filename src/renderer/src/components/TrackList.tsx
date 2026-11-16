@@ -7,6 +7,7 @@ import type {
   TrackPoint,
   GpxImportNeedsDate,
   GpxImportNeedsStartDate,
+  GpxBatchImportResult,
   TripPhotoImportResult
 } from '../../../shared/types'
 import { cleanErrorMessage } from '../cleanErrorMessage'
@@ -62,6 +63,10 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
   } | null>(null)
   const [startingGpxUpload, setStartingGpxUpload] = useState(false)
   const [gpxUploadError, setGpxUploadError] = useState('')
+  // Set after selecting more than one GPX file at once — see tracks:importGpx's own doc comment
+  // in ipc.ts for why a multi-file batch doesn't get the same interactive date prompt a single
+  // file does.
+  const [gpxBatchSummary, setGpxBatchSummary] = useState<GpxBatchImportResult | null>(null)
 
   // The whole trip's camera roll at once, auto-sorted by date into whichever track already
   // exists for each photo's day — see photos:importForTrip in ipc.ts for how matching works.
@@ -119,6 +124,7 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
     setOpenState(null)
     setPhotoImportSummary(null)
     setPhotoImportError('')
+    setGpxBatchSummary(null)
   }, [trip.id])
 
   // Fetches every listed track's own points whenever the track list changes (a fresh import, a
@@ -253,10 +259,18 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
 
   const handleImport = async (): Promise<void> => {
     setError('')
+    setGpxBatchSummary(null)
     setImporting(true)
     try {
       const result = await window.api.tracks.importGpx(trip.id)
-      if (result) applyGpxImportResult(result)
+      if (result && 'batchImport' in result) {
+        // Several files selected at once — every clean one is already imported by now; this is
+        // purely a report, not something to resubmit (unlike the single-file prompt shapes).
+        setGpxBatchSummary(result)
+        refresh()
+      } else if (result) {
+        applyGpxImportResult(result)
+      }
     } catch (err) {
       setError(cleanErrorMessage(err))
     } finally {
@@ -573,6 +587,25 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
         </div>
       )}
       {gpxUploadError && <p className="error">{gpxUploadError}</p>}
+
+      {gpxBatchSummary && (
+        <div className="offset-prompt">
+          <p>
+            Imported {gpxBatchSummary.importedTracks.length}{' '}
+            {gpxBatchSummary.importedTracks.length === 1 ? 'track' : 'tracks'}.
+          </p>
+          {gpxBatchSummary.needsAttention.length > 0 && (
+            <p>
+              These files have no timestamps and no date in their filename — import each one
+              individually to supply a date:{' '}
+              {gpxBatchSummary.needsAttention.map((f) => f.filename).join(', ')}.
+            </p>
+          )}
+          <button type="button" onClick={() => setGpxBatchSummary(null)}>
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {pendingGpxRaw && (
         <form className="date-prompt" onSubmit={handleConfirmDate}>

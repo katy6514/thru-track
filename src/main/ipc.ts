@@ -22,6 +22,7 @@ import type {
   TrackPoint,
   GpxImportNeedsDate,
   GpxImportNeedsStartDate,
+  GpxBatchImportResult,
   Photo,
   PendingPhoto,
   PhotoImportNeedsOffset,
@@ -79,40 +80,72 @@ export function registerIpcHandlers(): void {
     }
   })
 
+  // Shared by the file-picker import below and the phone-upload path further down — both read
+  // one GPX file and either import it cleanly or hand back a prompt-needed result for the
+  // renderer to resubmit via importGpxWithDate/importGpxWithStartDate. `filename` is passed
+  // separately from `filePath` since the phone-upload path reads from a temp disk path but needs
+  // date-inference to see the phone's *original* filename, not the temp path's own basename.
+  async function importOneGpxFile(
+    tripId: number,
+    filePath: string,
+    filename: string
+  ): Promise<Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate> {
+    const gpxRaw = await readFile(filePath, 'utf-8')
+    try {
+      return repository.importGpxTrack(tripId, gpxRaw, { filename })
+    } catch (err) {
+      // A timeless track whose filename doesn't encode a usable date — hand the parsed GPX
+      // back to the renderer so it can prompt for a date and resubmit via importGpxWithDate,
+      // rather than creating a track with a guessed-wrong date or failing the import outright.
+      if (err instanceof DateRequiredError) {
+        return { needsDate: true, gpxRaw }
+      }
+      // A multi-<trk> file (e.g. a whole trail's worth of legs from one CalTopo export) with
+      // several untimed segments — same idea, but the renderer prompts for a start date and
+      // resubmits via importGpxWithStartDate instead.
+      if (err instanceof MultiDateRequiredError) {
+        return { needsStartDate: true, gpxRaw, segmentCount: err.segmentCount }
+      }
+      throw err
+    }
+  }
+
   ipcMain.handle(
     'tracks:importGpx',
     async (
       event,
       tripId: number
-    ): Promise<Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate | null> => {
+    ): Promise<
+      Track[] | GpxImportNeedsDate | GpxImportNeedsStartDate | GpxBatchImportResult | null
+    > => {
       const window = BrowserWindow.fromWebContents(event.sender)
       if (!window) throw new Error('No window found for the requesting renderer')
       const result = await dialog.showOpenDialog(window, {
         title: 'Import GPX track',
-        properties: ['openFile'],
+        properties: ['openFile', 'multiSelections'],
         filters: [{ name: 'GPX files', extensions: ['gpx'] }]
       })
       if (result.canceled || result.filePaths.length === 0) return null
 
-      const filePath = result.filePaths[0]
-      const gpxRaw = await readFile(filePath, 'utf-8')
-      try {
-        return repository.importGpxTrack(tripId, gpxRaw, { filename: basename(filePath) })
-      } catch (err) {
-        // A timeless track whose filename doesn't encode a usable date — hand the parsed GPX
-        // back to the renderer so it can prompt for a date and resubmit via importGpxWithDate,
-        // rather than creating a track with a guessed-wrong date or failing the import outright.
-        if (err instanceof DateRequiredError) {
-          return { needsDate: true, gpxRaw }
-        }
-        // A multi-<trk> file (e.g. a whole trail's worth of legs from one CalTopo export) with
-        // several untimed segments — same idea, but the renderer prompts for a start date and
-        // resubmits via importGpxWithStartDate instead.
-        if (err instanceof MultiDateRequiredError) {
-          return { needsStartDate: true, gpxRaw, segmentCount: err.segmentCount }
-        }
-        throw err
+      // A single file keeps the existing interactive experience (a date/start-date prompt right
+      // here if it needs one) — the batch path below only kicks in once there's more than one
+      // file to juggle, where a sequential multi-file prompt wizard stops being worth building.
+      if (result.filePaths.length === 1) {
+        const filePath = result.filePaths[0]
+        return importOneGpxFile(tripId, filePath, basename(filePath))
       }
+
+      const importedTracks: Track[] = []
+      const needsAttention: GpxBatchImportResult['needsAttention'] = []
+      for (const filePath of result.filePaths) {
+        const outcome = await importOneGpxFile(tripId, filePath, basename(filePath))
+        if (Array.isArray(outcome)) {
+          importedTracks.push(...outcome)
+        } else {
+          needsAttention.push({ filename: basename(filePath) })
+        }
+      }
+      return { batchImport: true, importedTracks, needsAttention }
     }
   )
 
@@ -144,29 +177,9 @@ export function registerIpcHandlers(): void {
       const server = await startGpxUploadServer((files) => {
         const file = files[0]
         if (!file) return
-        readFile(file.filePath, 'utf-8')
-          .then((gpxRaw) => {
-            try {
-              const tracks = repository.importGpxTrack(tripId, gpxRaw, {
-                filename: file.originalName
-              })
-              window?.webContents.send('gpxUpload:received', tracks)
-            } catch (err) {
-              // Same fallback as the file-picker path above: no usable date, so hand the parsed
-              // GPX back to the renderer to prompt for one and resubmit via importGpxWithDate (or
-              // importGpxWithStartDate for a multi-segment file).
-              if (err instanceof DateRequiredError) {
-                window?.webContents.send('gpxUpload:received', { needsDate: true, gpxRaw })
-              } else if (err instanceof MultiDateRequiredError) {
-                window?.webContents.send('gpxUpload:received', {
-                  needsStartDate: true,
-                  gpxRaw,
-                  segmentCount: err.segmentCount
-                })
-              } else {
-                throw err
-              }
-            }
+        importOneGpxFile(tripId, file.filePath, file.originalName)
+          .then((outcome) => {
+            window?.webContents.send('gpxUpload:received', outcome)
           })
           .catch((err) => {
             window?.webContents.send('gpxUpload:error', String(err))
