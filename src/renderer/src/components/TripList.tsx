@@ -133,6 +133,24 @@ function TripList({ onSelectTrip, onShowHowTo }: TripListProps): React.JSX.Eleme
     }
   }
 
+  const [creatingDemo, setCreatingDemo] = useState(false)
+
+  // Jumps straight into the new demo trip (rather than just refreshing the list) — the whole
+  // point is a one-click way to see every feature already populated, so landing back on an empty
+  // trip list after "loading" one would undercut that.
+  const handleCreateDemo = async (): Promise<void> => {
+    setError('')
+    setCreatingDemo(true)
+    try {
+      const trip = await window.api.trips.createDemo()
+      onSelectTrip(trip)
+    } catch (err) {
+      setError(cleanErrorMessage(err))
+    } finally {
+      setCreatingDemo(false)
+    }
+  }
+
   const toggleEditing = (): void => {
     // Leaving edit mode with a rename form still open would strand it visible with no way to
     // reach it again except re-entering edit mode — just cancel it, nothing was saved anyway.
@@ -219,23 +237,24 @@ function TripList({ onSelectTrip, onShowHowTo }: TripListProps): React.JSX.Eleme
         </form>
       ) : (
         <>
-          <button
-            type="button"
-            className="trip-name"
-            onClick={() => onSelectTrip(trip)}
-            style={
-              summary?.photoDataUri
-                ? ({ '--trip-photo': `url(${summary.photoDataUri})` } as React.CSSProperties)
-                : undefined
-            }
-          >
-            <span className="trip-name-text">{trip.name}</span>
-            {summary?.dateRangeLabel && (
-              <span className="trip-date-range">{summary.dateRangeLabel}</span>
-            )}
-            {summary && summary.states.length > 0 && (
-              <span className="trip-states">{summary.states.join(', ')}</span>
-            )}
+          <button type="button" className="trip-name" onClick={() => onSelectTrip(trip)}>
+            <div
+              className="trip-name-photo"
+              style={
+                summary?.photoDataUri
+                  ? ({ '--trip-photo': `url(${summary.photoDataUri})` } as React.CSSProperties)
+                  : undefined
+              }
+            />
+            <div className="trip-name-content">
+              <span className="trip-name-text">{trip.name}</span>
+              {summary?.dateRangeLabel && (
+                <span className="trip-date-range">{summary.dateRangeLabel}</span>
+              )}
+              {summary && summary.states.length > 0 && (
+                <span className="trip-states">{summary.states.join(', ')}</span>
+              )}
+            </div>
           </button>
           {actions}
         </>
@@ -254,6 +273,16 @@ function TripList({ onSelectTrip, onShowHowTo }: TripListProps): React.JSX.Eleme
           {!viewingArchived && (
             <button type="button" className="how-to-link" onClick={onShowHowTo}>
               How to use this app
+            </button>
+          )}
+          {!viewingArchived && (
+            <button
+              type="button"
+              className="how-to-link"
+              onClick={handleCreateDemo}
+              disabled={creatingDemo}
+            >
+              {creatingDemo ? 'Loading demo…' : 'Load demo trip'}
             </button>
           )}
         </div>
@@ -298,7 +327,13 @@ function TripList({ onSelectTrip, onShowHowTo }: TripListProps): React.JSX.Eleme
           </ul>
         )
       ) : trips.length === 0 ? (
-        <p className="empty">No trips yet. Create one above to get started.</p>
+        <p className="empty">
+          No trips yet. Create one above to get started, or{' '}
+          <button type="button" className="how-to-link" onClick={handleCreateDemo}>
+            load a demo trip
+          </button>{' '}
+          to see how it works first.
+        </p>
       ) : (
         <>
           <div className="list-edit-toggle">

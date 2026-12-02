@@ -28,7 +28,7 @@ import {
 import SidePanel from './SidePanel'
 import PhotoGallery from './PhotoGallery'
 import PhotoLightbox from './PhotoLightbox'
-import { PhotoIcon, MessageIcon, PhoneIcon } from '../icons'
+import { PhotoIcon, MessageIcon, PhoneIcon, PrinterIcon } from '../icons'
 
 // Leaflet's default marker icon references relative image paths that resolve fine when its CSS
 // is served as-is, but break once a bundler (Vite here) rewrites asset URLs — the icon silently
@@ -1013,531 +1013,598 @@ function TrackDetail({
   )
 
   return (
-    <div className="track-detail-layout">
-      <div className="track-detail">
-        <button type="button" className="back-link" onClick={onBack}>
-          &larr; Back to tracks
-        </button>
+    <>
+      <div className="track-detail-layout">
+        <div className="track-detail">
+          <button type="button" className="back-link" onClick={onBack}>
+            &larr; Back to tracks
+          </button>
 
-        <div className="track-header-info">
-          <div className="track-title-card">
-            <p className="track-date">{formatTrackDate(track.date)}</p>
-            <div className="track-date-nav">
-              {previousTrack && (
-                <button
-                  type="button"
-                  className="track-date-nav-button track-date-nav-button-prev"
-                  onClick={() => onOpenTrack(previousTrack.id)}
-                >
-                  &larr; {formatTrackDate(previousTrack.date)}
-                </button>
-              )}
-              {nextTrack && (
-                <button
-                  type="button"
-                  className="track-date-nav-button track-date-nav-button-next"
-                  onClick={() => onOpenTrack(nextTrack.id)}
-                >
-                  {formatTrackDate(nextTrack.date)} &rarr;
-                </button>
-              )}
-            </div>
-            <div className="track-title-row">
-              <h1>
-                <EditableField
-                  value={track.name}
-                  placeholder="Track name"
-                  editing={editingTrackInfo}
-                  onSave={handleSaveName}
-                  required
-                  inputClassName="track-title-input"
-                />
-              </h1>
-              <div className="track-title-card-actions">
-                <button
-                  type="button"
-                  className="track-jump-to-journal-link"
-                  onClick={() => {
-                    journalPreviewRef.current?.scrollIntoView({
-                      behavior: 'smooth',
-                      block: 'center'
-                    })
-                    handleStartEditingJournal()
-                  }}
-                >
-                  Jump to journal entry
-                </button>
-                {points !== null && (
+          <div className="track-header-info">
+            <div className="track-title-card">
+              <p className="track-date">{formatTrackDate(track.date)}</p>
+              <div className="track-date-nav">
+                {previousTrack && (
                   <button
                     type="button"
-                    className="track-title-edit-button"
-                    onClick={() => setEditingTrackInfo((v) => !v)}
+                    className="track-date-nav-button track-date-nav-button-prev"
+                    onClick={() => onOpenTrack(previousTrack.id)}
                   >
-                    {editingTrackInfo ? 'Done' : 'Edit'}
+                    &larr; {formatTrackDate(previousTrack.date)}
+                  </button>
+                )}
+                {nextTrack && (
+                  <button
+                    type="button"
+                    className="track-date-nav-button track-date-nav-button-next"
+                    onClick={() => onOpenTrack(nextTrack.id)}
+                  >
+                    {formatTrackDate(nextTrack.date)} &rarr;
                   </button>
                 )}
               </div>
-            </div>
-
-            <dl className="track-stats">
-              {trackStats && (
-                <div className="track-stat">
-                  <dt className="track-stat-label">Distance</dt>
-                  <dd className="track-stat-value">{trackStats.distanceMiles.toFixed(1)} mi</dd>
+              <div className="track-title-row">
+                <h1>
+                  <EditableField
+                    value={track.name}
+                    placeholder="Track name"
+                    editing={editingTrackInfo}
+                    onSave={handleSaveName}
+                    required
+                    inputClassName="track-title-input"
+                  />
+                </h1>
+                <div className="track-title-card-actions">
+                  <button
+                    type="button"
+                    className="track-jump-to-journal-link"
+                    onClick={() => {
+                      journalPreviewRef.current?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                      })
+                      handleStartEditingJournal()
+                    }}
+                  >
+                    Jump to journal entry
+                  </button>
+                  {points !== null && (
+                    <button
+                      type="button"
+                      className="track-title-edit-button"
+                      onClick={() => setEditingTrackInfo((v) => !v)}
+                    >
+                      {editingTrackInfo ? 'Done' : 'Edit'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="track-add-data-action"
+                    onClick={() => window.print()}
+                    title="Print or save this day's journal as a PDF"
+                    aria-label="Print or export this day's journal"
+                  >
+                    <PrinterIcon />
+                  </button>
                 </div>
-              )}
-              {trackStats !== null && trackStats.elevationGainFeet !== null && (
+              </div>
+
+              <dl className="track-stats">
+                {trackStats && (
+                  <div className="track-stat">
+                    <dt className="track-stat-label">Distance</dt>
+                    <dd className="track-stat-value">{trackStats.distanceMiles.toFixed(1)} mi</dd>
+                  </div>
+                )}
+                {trackStats !== null && trackStats.elevationGainFeet !== null && (
+                  <div className="track-stat">
+                    <dt className="track-stat-label">Elevation gain</dt>
+                    <dd className="track-stat-value">
+                      {Math.round(trackStats.elevationGainFeet).toLocaleString()} ft
+                    </dd>
+                  </div>
+                )}
                 <div className="track-stat">
-                  <dt className="track-stat-label">Elevation gain</dt>
+                  <dt className="track-stat-label">Start</dt>
                   <dd className="track-stat-value">
-                    {Math.round(trackStats.elevationGainFeet).toLocaleString()} ft
+                    {trackStartMs !== null && (
+                      <>
+                        <span className="track-stat-time">{formatClockTime(trackStartMs)}</span>
+                        <span className="track-stat-sep">&mdash;</span>
+                      </>
+                    )}
+                    <EditableField
+                      value={track.startLocation ?? ''}
+                      placeholder="Add start location"
+                      editing={editingTrackInfo}
+                      onSave={handleSaveStartLocation}
+                      inputClassName="track-stat-value-input"
+                    />
                   </dd>
                 </div>
-              )}
-              <div className="track-stat">
-                <dt className="track-stat-label">Start</dt>
-                <dd className="track-stat-value">
-                  {trackStartMs !== null && (
-                    <>
-                      <span className="track-stat-time">{formatClockTime(trackStartMs)}</span>
-                      <span className="track-stat-sep">&mdash;</span>
-                    </>
-                  )}
-                  <EditableField
-                    value={track.startLocation ?? ''}
-                    placeholder="Add start location"
-                    editing={editingTrackInfo}
-                    onSave={handleSaveStartLocation}
-                    inputClassName="track-stat-value-input"
-                  />
-                </dd>
-              </div>
-              <div className="track-stat">
-                <dt className="track-stat-label">End</dt>
-                <dd className="track-stat-value">
-                  {trackEndMs !== null && (
-                    <>
-                      <span className="track-stat-time">{formatClockTime(trackEndMs)}</span>
-                      <span className="track-stat-sep">&mdash;</span>
-                    </>
-                  )}
-                  <EditableField
-                    value={track.endLocation ?? ''}
-                    placeholder="Add end location"
-                    editing={editingTrackInfo}
-                    onSave={handleSaveEndLocation}
-                    inputClassName="track-stat-value-input"
-                  />
-                </dd>
-              </div>
-            </dl>
+                <div className="track-stat">
+                  <dt className="track-stat-label">End</dt>
+                  <dd className="track-stat-value">
+                    {trackEndMs !== null && (
+                      <>
+                        <span className="track-stat-time">{formatClockTime(trackEndMs)}</span>
+                        <span className="track-stat-sep">&mdash;</span>
+                      </>
+                    )}
+                    <EditableField
+                      value={track.endLocation ?? ''}
+                      placeholder="Add end location"
+                      editing={editingTrackInfo}
+                      onSave={handleSaveEndLocation}
+                      inputClassName="track-stat-value-input"
+                    />
+                  </dd>
+                </div>
+              </dl>
 
-            {/* Below the content it belongs to (the page opens with "what day is this", not a
+              {/* Below the content it belongs to (the page opens with "what day is this", not a
                 toolbar), and icon-only with a native tooltip rather than always-visible text
                 labels — these are used once per track and then rarely again, so they don't need
                 the permanent real estate four full labels would take. Each still respects the
                 old single-trigger's "only one import at a time" disable rule. */}
-            <div className="track-add-data-actions">
-              <button
-                type="button"
-                className="track-add-data-action"
-                onClick={handleImportPhotos}
-                disabled={
-                  importingPhotos ||
-                  !!pendingOffsetImport ||
-                  importingMessages ||
-                  startingPhoneUpload
-                }
-                title={importingPhotos ? 'Importing photos…' : 'Import photos…'}
-                aria-label={importingPhotos ? 'Importing photos…' : 'Import photos'}
-              >
-                <PhotoIcon />
-              </button>
-              <button
-                type="button"
-                className="track-add-data-action"
-                onClick={handleImportMessages}
-                disabled={
-                  importingPhotos ||
-                  !!pendingOffsetImport ||
-                  importingMessages ||
-                  startingPhoneUpload
-                }
-                title={importingMessages ? 'Importing…' : 'Import messages (CSV)…'}
-                aria-label={importingMessages ? 'Importing messages…' : 'Import messages (CSV)'}
-              >
-                <MessageIcon />
-              </button>
-              <button
-                type="button"
-                className="track-add-data-action"
-                onClick={handleStartPhoneUpload}
-                disabled={
-                  importingPhotos ||
-                  !!pendingOffsetImport ||
-                  importingMessages ||
-                  startingPhoneUpload ||
-                  !!phoneUploadSession
-                }
-                title={startingPhoneUpload ? 'Starting…' : 'Upload photos from phone…'}
-                aria-label={
-                  startingPhoneUpload ? 'Starting phone upload…' : 'Upload photos from phone'
-                }
-              >
-                <PhoneIcon />
-              </button>
+              <div className="track-add-data-actions">
+                <button
+                  type="button"
+                  className="track-add-data-action"
+                  onClick={handleImportPhotos}
+                  disabled={
+                    importingPhotos ||
+                    !!pendingOffsetImport ||
+                    importingMessages ||
+                    startingPhoneUpload
+                  }
+                  title={importingPhotos ? 'Importing photos…' : 'Import photos…'}
+                  aria-label={importingPhotos ? 'Importing photos…' : 'Import photos'}
+                >
+                  <PhotoIcon />
+                </button>
+                <button
+                  type="button"
+                  className="track-add-data-action"
+                  onClick={handleImportMessages}
+                  disabled={
+                    importingPhotos ||
+                    !!pendingOffsetImport ||
+                    importingMessages ||
+                    startingPhoneUpload
+                  }
+                  title={importingMessages ? 'Importing…' : 'Import messages (CSV)…'}
+                  aria-label={importingMessages ? 'Importing messages…' : 'Import messages (CSV)'}
+                >
+                  <MessageIcon />
+                </button>
+                <button
+                  type="button"
+                  className="track-add-data-action"
+                  onClick={handleStartPhoneUpload}
+                  disabled={
+                    importingPhotos ||
+                    !!pendingOffsetImport ||
+                    importingMessages ||
+                    startingPhoneUpload ||
+                    !!phoneUploadSession
+                  }
+                  title={startingPhoneUpload ? 'Starting…' : 'Upload photos from phone…'}
+                  aria-label={
+                    startingPhoneUpload ? 'Starting phone upload…' : 'Upload photos from phone'
+                  }
+                >
+                  <PhoneIcon />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        {phoneUploadSession && (
-          <div className="phone-upload-panel">
-            <img
-              className="phone-upload-qr"
-              src={phoneUploadSession.qrDataUri}
-              alt="QR code linking to the phone upload page"
-            />
-            <div className="phone-upload-info">
-              <p>
-                On your phone, scan this code or open{' '}
-                <span className="mono-inline">{phoneUploadSession.url}</span> while it&apos;s on the
-                same wifi network (or tethered to this computer&apos;s hotspot).
-              </p>
-              <p className="phone-upload-hint">Photos you send there appear here automatically.</p>
-              <button type="button" onClick={handleStopPhoneUpload}>
-                Stop phone upload
-              </button>
-            </div>
-          </div>
-        )}
-        {phoneUploadError && <p className="error">{phoneUploadError}</p>}
-
-        {pendingOffsetImport?.suggestedTrack && (
-          <div className="offset-suggestion">
-            <p>
-              These photos look like a much better fit for{' '}
-              <strong>{pendingOffsetImport.suggestedTrack.name}</strong> (
-              {formatTrackDate(pendingOffsetImport.suggestedTrack.date)}) — only{' '}
-              {formatOffset(pendingOffsetImport.suggestedTrack.offsetMinutes)} off there, versus{' '}
-              {formatOffset(pendingOffsetImport.proposedOffsetMinutes)} here. Did you mean to import
-              them onto that day instead?
-            </p>
-            <button type="button" onClick={handleGoToSuggestedTrack}>
-              Go to {pendingOffsetImport.suggestedTrack.name} instead
-            </button>
-          </div>
-        )}
-
-        {pendingOffsetImport && (
-          <form className="offset-prompt" onSubmit={handleConfirmOffset}>
-            <label htmlFor="offset-prompt-input">
-              These photos&apos; timestamps look{' '}
-              {formatOffset(pendingOffsetImport.proposedOffsetMinutes)} from the track&apos;s clock
-              — apply this correction before placing them?
-            </label>
-            <div className="offset-prompt-controls">
-              <input
-                id="offset-prompt-input"
-                type="number"
-                step={1}
-                className="offset-prompt-input"
-                value={offsetInput}
-                onChange={(e) => setOffsetInput(e.target.value)}
-                aria-label="Offset in minutes"
-                required
-                autoFocus
+          {phoneUploadSession && (
+            <div className="phone-upload-panel">
+              <img
+                className="phone-upload-qr"
+                src={phoneUploadSession.qrDataUri}
+                alt="QR code linking to the phone upload page"
               />
-              <span className="offset-prompt-unit">
-                minutes ({formatOffset(Number(offsetInput) || 0)})
-              </span>
-              <button type="submit" disabled={importingPhotos}>
-                {importingPhotos ? 'Importing…' : 'Confirm'}
-              </button>
-              <button type="button" onClick={handleCancelOffset} disabled={importingPhotos}>
-                Cancel
+              <div className="phone-upload-info">
+                <p>
+                  On your phone, scan this code or open{' '}
+                  <span className="mono-inline">{phoneUploadSession.url}</span> while it&apos;s on
+                  the same wifi network (or tethered to this computer&apos;s hotspot).
+                </p>
+                <p className="phone-upload-hint">
+                  Photos you send there appear here automatically.
+                </p>
+                <button type="button" onClick={handleStopPhoneUpload}>
+                  Stop phone upload
+                </button>
+              </div>
+            </div>
+          )}
+          {phoneUploadError && <p className="error">{phoneUploadError}</p>}
+
+          {pendingOffsetImport?.suggestedTrack && (
+            <div className="offset-suggestion">
+              <p>
+                These photos look like a much better fit for{' '}
+                <strong>{pendingOffsetImport.suggestedTrack.name}</strong> (
+                {formatTrackDate(pendingOffsetImport.suggestedTrack.date)}) — only{' '}
+                {formatOffset(pendingOffsetImport.suggestedTrack.offsetMinutes)} off there, versus{' '}
+                {formatOffset(pendingOffsetImport.proposedOffsetMinutes)} here. Did you mean to
+                import them onto that day instead?
+              </p>
+              <button type="button" onClick={handleGoToSuggestedTrack}>
+                Go to {pendingOffsetImport.suggestedTrack.name} instead
               </button>
             </div>
-          </form>
-        )}
+          )}
 
-        {error && <p className="error">{error}</p>}
-        {photoError && <p className="error">{photoError}</p>}
-        {photoDuplicatesSkipped > 0 && (
-          <p className="duplicates-notice">
-            Skipped {photoDuplicatesSkipped} photo{photoDuplicatesSkipped === 1 ? '' : 's'} already
-            in this track.
-          </p>
-        )}
-        {messageError && <p className="error">{messageError}</p>}
+          {pendingOffsetImport && (
+            <form className="offset-prompt" onSubmit={handleConfirmOffset}>
+              <label htmlFor="offset-prompt-input">
+                These photos&apos; timestamps look{' '}
+                {formatOffset(pendingOffsetImport.proposedOffsetMinutes)} from the track&apos;s
+                clock — apply this correction before placing them?
+              </label>
+              <div className="offset-prompt-controls">
+                <input
+                  id="offset-prompt-input"
+                  type="number"
+                  step={1}
+                  className="offset-prompt-input"
+                  value={offsetInput}
+                  onChange={(e) => setOffsetInput(e.target.value)}
+                  aria-label="Offset in minutes"
+                  required
+                  autoFocus
+                />
+                <span className="offset-prompt-unit">
+                  minutes ({formatOffset(Number(offsetInput) || 0)})
+                </span>
+                <button type="submit" disabled={importingPhotos}>
+                  {importingPhotos ? 'Importing…' : 'Confirm'}
+                </button>
+                <button type="button" onClick={handleCancelOffset} disabled={importingPhotos}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          )}
 
-        {/* A zero-point track (e.g. a zero day) has no map at all — hidden via a class, not
+          {error && <p className="error">{error}</p>}
+          {photoError && <p className="error">{photoError}</p>}
+          {photoDuplicatesSkipped > 0 && (
+            <p className="duplicates-notice">
+              Skipped {photoDuplicatesSkipped} photo{photoDuplicatesSkipped === 1 ? '' : 's'}{' '}
+              already in this track.
+            </p>
+          )}
+          {messageError && <p className="error">{messageError}</p>}
+
+          {/* A zero-point track (e.g. a zero day) has no map at all — hidden via a class, not
             unmounted, so mapContainerRef stays valid across every render (see the map-building
             effect above, which itself skips ever creating a Leaflet map here in that case). */}
-        <div
-          className={`track-map-wrapper${mapDataConfirmedEmpty ? ' track-map-wrapper-hidden' : ''}`}
-        >
-          <div className="track-map" ref={mapContainerRef} />
-          {selectedPhoto && !mapDataConfirmedEmpty && (
-            <div className="photo-map-overlay">
-              <div className="photo-map-overlay-header">
-                <h2>{formatPhotoTitle(selectedPhoto)}</h2>
-                <button
-                  type="button"
-                  className="side-panel-close"
-                  onClick={() => setSelectedItem(null)}
-                  aria-label="Close photo"
-                >
-                  &times;
-                </button>
+          <div
+            className={`track-map-wrapper${mapDataConfirmedEmpty ? ' track-map-wrapper-hidden' : ''}`}
+          >
+            <div className="track-map" ref={mapContainerRef} />
+            {selectedPhoto && !mapDataConfirmedEmpty && (
+              <div className="photo-map-overlay">
+                <div className="photo-map-overlay-header">
+                  <h2>{formatPhotoTitle(selectedPhoto)}</h2>
+                  <button
+                    type="button"
+                    className="side-panel-close"
+                    onClick={() => setSelectedItem(null)}
+                    aria-label="Close photo"
+                  >
+                    &times;
+                  </button>
+                </div>
+                {selectedPhotoBody}
               </div>
-              {selectedPhotoBody}
-            </div>
-          )}
-        </div>
-
-        <div className="journal-preview" ref={journalPreviewRef}>
-          <div className="journal-preview-header">
-            <h2>Journal entry</h2>
-            {journalEditing ? (
-              <div className="journal-preview-header-actions">
-                <span className={`journal-status journal-status-${journalStatus}`}>
-                  {journalStatus === 'unsaved' && 'Unsaved changes…'}
-                  {journalStatus === 'saving' && 'Saving…'}
-                  {journalStatus === 'saved' && 'Saved'}
-                  {journalStatus === 'error' && `Couldn't save: ${journalError}`}
-                </span>
-                <button type="button" onClick={handleDoneEditingJournal}>
-                  Done
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStartEditingJournal}
-                disabled={journalStatus === 'loading'}
-              >
-                {journalText.trim() === '' ? 'Write journal entry' : 'Edit'}
-              </button>
             )}
           </div>
-          {journalEditing ? (
-            <textarea
-              ref={journalTextareaRef}
-              className="journal-textarea"
-              value={journalText}
-              onChange={handleJournalChange}
-              placeholder="Write about this day on the trail…"
-            />
-          ) : journalText.trim() === '' ? (
-            <p className="journal-preview-empty">No journal entry written for this day yet.</p>
-          ) : (
-            journalParagraphs(journalText).map((paragraph, index) => (
-              <p key={index} className="journal-preview-text">
-                {paragraph}
-              </p>
-            ))
-          )}
-        </div>
 
-        <PhotoGallery
-          photos={photos}
-          onOpenPhoto={(photoId) => setLightboxPhotoId(photoId)}
-          onCaptionSaved={(updated) =>
-            setPhotos((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
-          }
-        />
-
-        {isTimed && trackStartMs !== null && trackEndMs !== null && scrubMs !== null && (
-          <div className="timeline">
-            <div className="timeline-track-row">
-              {timelineBeforeItems.length > 0 && (
-                <div
-                  className="dropdown-menu timeline-edge-bucket"
-                  ref={openTimelinePicker === 'before' ? openTimelinePickerRef : undefined}
-                >
-                  <button
-                    type="button"
-                    className="timeline-edge-bucket-button"
-                    aria-label={`${timelineBeforeItems.length} item${timelineBeforeItems.length === 1 ? '' : 's'} from before this track started recording — click to pick one`}
-                    onClick={() =>
-                      setOpenTimelinePicker(openTimelinePicker === 'before' ? null : 'before')
-                    }
-                  >
-                    &#8249; {timelineBeforeItems.length}
-                    <span className="timeline-tooltip">
-                      {timelineBeforeItems.length} photos taken before track recording started
-                    </span>
+          <div className="journal-preview" ref={journalPreviewRef}>
+            <div className="journal-preview-header">
+              <h2>Journal entry</h2>
+              {journalEditing ? (
+                <div className="journal-preview-header-actions">
+                  <span className={`journal-status journal-status-${journalStatus}`}>
+                    {journalStatus === 'unsaved' && 'Unsaved changes…'}
+                    {journalStatus === 'saving' && 'Saving…'}
+                    {journalStatus === 'saved' && 'Saved'}
+                    {journalStatus === 'error' && `Couldn't save: ${journalError}`}
+                  </span>
+                  <button type="button" onClick={handleDoneEditingJournal}>
+                    Done
                   </button>
-                  {openTimelinePicker === 'before' && (
-                    <div className="dropdown-menu-options timeline-cluster-options">
-                      {renderTimelinePickerItems(timelineBeforeItems)}
-                    </div>
-                  )}
                 </div>
-              )}
-
-              <div className="timeline-track">
-                <input
-                  className="timeline-slider"
-                  type="range"
-                  min={trackStartMs}
-                  max={trackEndMs}
-                  step={1000}
-                  value={scrubMs}
-                  onChange={handleScrub}
-                />
-                <div className="timeline-markers">
-                  {timelineClusters.map((cluster, index) => {
-                    if (cluster.items.length === 1) {
-                      const item = cluster.items[0]
-                      const summary = timelineItemSummary(item, messages)
-                      const time = new Date(item.ms).toLocaleTimeString()
-                      return (
-                        <button
-                          key={`${item.kind}-${item.id}`}
-                          type="button"
-                          className={`timeline-marker timeline-marker-${item.kind}`}
-                          style={{ left: timelineMarkerLeft(cluster.percent) }}
-                          aria-label={
-                            item.kind === 'photo'
-                              ? `Photo at ${time}`
-                              : `${TIMELINE_ITEM_KIND_LABEL[item.kind]} at ${time}: ${summary}`
-                          }
-                          onClick={() => setSelectedItem({ kind: item.kind, id: item.id })}
-                        >
-                          <span className="timeline-tooltip">
-                            {item.kind === 'photo' ? time : summary}
-                          </span>
-                        </button>
-                      )
-                    }
-
-                    const isOpen = openTimelinePicker === index
-                    return (
-                      <div
-                        key={`cluster-${index}`}
-                        className="dropdown-menu timeline-marker-cluster-wrap"
-                        style={{ left: timelineMarkerLeft(cluster.percent) }}
-                        ref={isOpen ? openTimelinePickerRef : undefined}
-                      >
-                        <button
-                          type="button"
-                          className="timeline-marker-cluster"
-                          aria-label={`${cluster.items.length} items around ${new Date(cluster.items[0].ms).toLocaleTimeString()} — click to pick one`}
-                          onClick={() => setOpenTimelinePicker(isOpen ? null : index)}
-                        >
-                          {cluster.items.length}
-                          <span className="timeline-tooltip">{cluster.items.length} photos</span>
-                        </button>
-                        {isOpen && (
-                          <div className="dropdown-menu-options timeline-cluster-options">
-                            {renderTimelinePickerItems(cluster.items)}
-                          </div>
-                        )}
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-
-              {timelineAfterItems.length > 0 && (
-                <div
-                  className="dropdown-menu timeline-edge-bucket"
-                  ref={openTimelinePicker === 'after' ? openTimelinePickerRef : undefined}
-                >
-                  <button
-                    type="button"
-                    className="timeline-edge-bucket-button"
-                    aria-label={`${timelineAfterItems.length} item${timelineAfterItems.length === 1 ? '' : 's'} from after this track stopped recording — click to pick one`}
-                    onClick={() =>
-                      setOpenTimelinePicker(openTimelinePicker === 'after' ? null : 'after')
-                    }
-                  >
-                    {timelineAfterItems.length} &#8250;
-                    <span className="timeline-tooltip">
-                      {timelineAfterItems.length} photos taken after track recording ended
-                    </span>
-                  </button>
-                  {openTimelinePicker === 'after' && (
-                    <div className="dropdown-menu-options dropdown-menu-options-end timeline-cluster-options">
-                      {renderTimelinePickerItems(timelineAfterItems)}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-            <div className="timeline-status">
-              <span>{new Date(scrubMs).toLocaleTimeString()}</span>
-              {scrubStatus === 'gap' && (
-                <span className="timeline-gap-notice">No track data here (recording gap)</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* A timeless track has no timeline to place a dot on, so its messages are listed plainly
-            instead (still clickable, still on the map). */}
-        {!isTimed && messages.length > 0 && (
-          <ul className="message-list">
-            {messages.map((message) => (
-              <li key={message.id}>
+              ) : (
                 <button
                   type="button"
-                  className="message-list-item"
-                  onClick={() => setSelectedItem({ kind: 'message', id: message.id })}
+                  onClick={handleStartEditingJournal}
+                  disabled={journalStatus === 'loading'}
                 >
-                  {message.content || '(no message text)'}
+                  {journalText.trim() === '' ? 'Write journal entry' : 'Edit'}
                 </button>
-              </li>
-            ))}
-          </ul>
+              )}
+            </div>
+            {journalEditing ? (
+              <textarea
+                ref={journalTextareaRef}
+                className="journal-textarea"
+                value={journalText}
+                onChange={handleJournalChange}
+                placeholder="Write about this day on the trail…"
+              />
+            ) : journalText.trim() === '' ? (
+              <p className="journal-preview-empty">No journal entry written for this day yet.</p>
+            ) : (
+              journalParagraphs(journalText).map((paragraph, index) => (
+                <p key={index} className="journal-preview-text">
+                  {paragraph}
+                </p>
+              ))
+            )}
+          </div>
+
+          <PhotoGallery
+            photos={photos}
+            onOpenPhoto={(photoId) => setLightboxPhotoId(photoId)}
+            onCaptionSaved={(updated) =>
+              setPhotos((prev) => prev.map((p) => (p.id === updated.id ? updated : p)))
+            }
+          />
+
+          {isTimed && trackStartMs !== null && trackEndMs !== null && scrubMs !== null && (
+            <div className="timeline">
+              <div className="timeline-track-row">
+                {timelineBeforeItems.length > 0 && (
+                  <div
+                    className="dropdown-menu timeline-edge-bucket"
+                    ref={openTimelinePicker === 'before' ? openTimelinePickerRef : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="timeline-edge-bucket-button"
+                      aria-label={`${timelineBeforeItems.length} item${timelineBeforeItems.length === 1 ? '' : 's'} from before this track started recording — click to pick one`}
+                      onClick={() =>
+                        setOpenTimelinePicker(openTimelinePicker === 'before' ? null : 'before')
+                      }
+                    >
+                      &#8249; {timelineBeforeItems.length}
+                      <span className="timeline-tooltip">
+                        {timelineBeforeItems.length} photos taken before track recording started
+                      </span>
+                    </button>
+                    {openTimelinePicker === 'before' && (
+                      <div className="dropdown-menu-options timeline-cluster-options">
+                        {renderTimelinePickerItems(timelineBeforeItems)}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="timeline-track">
+                  <input
+                    className="timeline-slider"
+                    type="range"
+                    min={trackStartMs}
+                    max={trackEndMs}
+                    step={1000}
+                    value={scrubMs}
+                    onChange={handleScrub}
+                  />
+                  <div className="timeline-markers">
+                    {timelineClusters.map((cluster, index) => {
+                      if (cluster.items.length === 1) {
+                        const item = cluster.items[0]
+                        const summary = timelineItemSummary(item, messages)
+                        const time = new Date(item.ms).toLocaleTimeString()
+                        return (
+                          <button
+                            key={`${item.kind}-${item.id}`}
+                            type="button"
+                            className={`timeline-marker timeline-marker-${item.kind}`}
+                            style={{ left: timelineMarkerLeft(cluster.percent) }}
+                            aria-label={
+                              item.kind === 'photo'
+                                ? `Photo at ${time}`
+                                : `${TIMELINE_ITEM_KIND_LABEL[item.kind]} at ${time}: ${summary}`
+                            }
+                            onClick={() => setSelectedItem({ kind: item.kind, id: item.id })}
+                          >
+                            <span className="timeline-tooltip">
+                              {item.kind === 'photo' ? time : summary}
+                            </span>
+                          </button>
+                        )
+                      }
+
+                      const isOpen = openTimelinePicker === index
+                      return (
+                        <div
+                          key={`cluster-${index}`}
+                          className="dropdown-menu timeline-marker-cluster-wrap"
+                          style={{ left: timelineMarkerLeft(cluster.percent) }}
+                          ref={isOpen ? openTimelinePickerRef : undefined}
+                        >
+                          <button
+                            type="button"
+                            className="timeline-marker-cluster"
+                            aria-label={`${cluster.items.length} items around ${new Date(cluster.items[0].ms).toLocaleTimeString()} — click to pick one`}
+                            onClick={() => setOpenTimelinePicker(isOpen ? null : index)}
+                          >
+                            {cluster.items.length}
+                            <span className="timeline-tooltip">{cluster.items.length} photos</span>
+                          </button>
+                          {isOpen && (
+                            <div className="dropdown-menu-options timeline-cluster-options">
+                              {renderTimelinePickerItems(cluster.items)}
+                            </div>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                {timelineAfterItems.length > 0 && (
+                  <div
+                    className="dropdown-menu timeline-edge-bucket"
+                    ref={openTimelinePicker === 'after' ? openTimelinePickerRef : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="timeline-edge-bucket-button"
+                      aria-label={`${timelineAfterItems.length} item${timelineAfterItems.length === 1 ? '' : 's'} from after this track stopped recording — click to pick one`}
+                      onClick={() =>
+                        setOpenTimelinePicker(openTimelinePicker === 'after' ? null : 'after')
+                      }
+                    >
+                      {timelineAfterItems.length} &#8250;
+                      <span className="timeline-tooltip">
+                        {timelineAfterItems.length} photos taken after track recording ended
+                      </span>
+                    </button>
+                    {openTimelinePicker === 'after' && (
+                      <div className="dropdown-menu-options dropdown-menu-options-end timeline-cluster-options">
+                        {renderTimelinePickerItems(timelineAfterItems)}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+              <div className="timeline-status">
+                <span>{new Date(scrubMs).toLocaleTimeString()}</span>
+                {scrubStatus === 'gap' && (
+                  <span className="timeline-gap-notice">No track data here (recording gap)</span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* A timeless track has no timeline to place a dot on, so its messages are listed plainly
+            instead (still clickable, still on the map). */}
+          {!isTimed && messages.length > 0 && (
+            <ul className="message-list">
+              {messages.map((message) => (
+                <li key={message.id}>
+                  <button
+                    type="button"
+                    className="message-list-item"
+                    onClick={() => setSelectedItem({ kind: 'message', id: message.id })}
+                  >
+                    {message.content || '(no message text)'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="track-delete-row">
+            <button
+              type="button"
+              className="track-delete-button"
+              onClick={handleDeleteTrack}
+              disabled={deletingTrack}
+            >
+              {deletingTrack ? 'Deleting…' : 'Delete track'}
+            </button>
+            {deleteError && <p className="error">{deleteError}</p>}
+          </div>
+        </div>
+
+        {/* A zero-point track has no map for the usual photo-map-overlay to cover, so an expanded
+          photo uses the same plain side panel as a message instead. */}
+        {selectedPhoto && mapDataConfirmedEmpty && (
+          <SidePanel title={formatPhotoTitle(selectedPhoto)} onClose={() => setSelectedItem(null)}>
+            {selectedPhotoBody}
+          </SidePanel>
         )}
 
-        <div className="track-delete-row">
-          <button
-            type="button"
-            className="track-delete-button"
-            onClick={handleDeleteTrack}
-            disabled={deletingTrack}
+        {selectedMessage && (
+          <SidePanel
+            title={formatMessageTitle(selectedMessage)}
+            onClose={() => setSelectedItem(null)}
           >
-            {deletingTrack ? 'Deleting…' : 'Delete track'}
-          </button>
-          {deleteError && <p className="error">{deleteError}</p>}
-        </div>
+            <p>{selectedMessage.content || '(no message text)'}</p>
+            <p className="message-location">
+              {selectedMessage.lat.toFixed(5)}, {selectedMessage.lng.toFixed(5)}
+            </p>
+          </SidePanel>
+        )}
+
+        {lightboxPhoto && (
+          <PhotoLightbox
+            photo={lightboxPhoto}
+            dataUri={lightboxDataUri}
+            loading={lightboxDataLoading}
+            error={lightboxDataError}
+            onClose={() => setLightboxPhotoId(null)}
+            onPrev={lightboxPrev}
+            onNext={lightboxNext}
+          />
+        )}
       </div>
 
-      {/* A zero-point track has no map for the usual photo-map-overlay to cover, so an expanded
-          photo uses the same plain side panel as a message instead. */}
-      {selectedPhoto && mapDataConfirmedEmpty && (
-        <SidePanel title={formatPhotoTitle(selectedPhoto)} onClose={() => setSelectedItem(null)}>
-          {selectedPhotoBody}
-        </SidePanel>
-      )}
-
-      {selectedMessage && (
-        <SidePanel
-          title={formatMessageTitle(selectedMessage)}
-          onClose={() => setSelectedItem(null)}
-        >
-          <p>{selectedMessage.content || '(no message text)'}</p>
-          <p className="message-location">
-            {selectedMessage.lat.toFixed(5)}, {selectedMessage.lng.toFixed(5)}
-          </p>
-        </SidePanel>
-      )}
-
-      {lightboxPhoto && (
-        <PhotoLightbox
-          photo={lightboxPhoto}
-          dataUri={lightboxDataUri}
-          loading={lightboxDataLoading}
-          error={lightboxDataError}
-          onClose={() => setLightboxPhotoId(null)}
-          onPrev={lightboxPrev}
-          onNext={lightboxNext}
-        />
-      )}
-    </div>
+      {/* A sibling of .track-detail-layout above, not nested inside it — @media print hides that
+          whole container and shows only this one instead. Nesting this inside the interactive
+          layout (an earlier version of this) left the interactive content's full height (the map,
+          photo gallery, etc.) still occupying layout space even once hidden via visibility, which
+          padded the printout with extra blank pages; display:none on the whole sibling container
+          removes that height from the page entirely. The map, timeline, and editing controls have
+          no sensible printed form anyway, so a clean standalone page is simpler than fighting the
+          normal layout into looking right on paper. */}
+      <div className="print-journal-page">
+        <h1>{track.name}</h1>
+        <p className="print-journal-date">{formatTrackDate(track.date)}</p>
+        <dl className="print-journal-stats">
+          {trackStats && (
+            <div>
+              <dt>Distance</dt>
+              <dd>{trackStats.distanceMiles.toFixed(1)} mi</dd>
+            </div>
+          )}
+          {trackStats !== null && trackStats.elevationGainFeet !== null && (
+            <div>
+              <dt>Elevation gain</dt>
+              <dd>{Math.round(trackStats.elevationGainFeet).toLocaleString()} ft</dd>
+            </div>
+          )}
+          {(track.startLocation || trackStartMs !== null) && (
+            <div>
+              <dt>Start</dt>
+              <dd>
+                {trackStartMs !== null && formatClockTime(trackStartMs) + ' — '}
+                {track.startLocation}
+              </dd>
+            </div>
+          )}
+          {(track.endLocation || trackEndMs !== null) && (
+            <div>
+              <dt>End</dt>
+              <dd>
+                {trackEndMs !== null && formatClockTime(trackEndMs) + ' — '}
+                {track.endLocation}
+              </dd>
+            </div>
+          )}
+        </dl>
+        {journalText.trim() === '' ? (
+          <p className="print-journal-empty">No journal entry was written for this day.</p>
+        ) : (
+          journalParagraphs(journalText).map((paragraph, index) => (
+            <p key={index} className="print-journal-text">
+              {paragraph}
+            </p>
+          ))
+        )}
+      </div>
+    </>
   )
 }
 

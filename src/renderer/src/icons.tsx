@@ -1,7 +1,6 @@
-// Small line icons for the track detail page's add-data actions — plain inline SVG rather than
-// an icon library dependency, since this is the only place icons are used in the app so far.
-// Each is a fixed 24x24 viewBox, stroked in currentColor so it matches whatever text color the
-// button around it uses.
+// Small line icons — plain inline SVG rather than an icon library dependency, since icons are
+// only used in a couple of places in the app. Each is a fixed 24x24 viewBox, stroked in
+// currentColor so it matches whatever text color the button around it uses.
 
 function iconProps(): React.SVGProps<SVGSVGElement> {
   return {
@@ -46,6 +45,33 @@ export function PhoneIcon(): React.JSX.Element {
     <svg {...iconProps()}>
       <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
       <line x1="10.5" y1="18.2" x2="13.5" y2="18.2" />
+    </svg>
+  )
+}
+
+export function SunIcon(): React.JSX.Element {
+  return (
+    <svg {...iconProps()}>
+      <circle cx="12" cy="12" r="4.5" />
+      <path d="M12 2.5v2.5M12 19v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12H5M19 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" />
+    </svg>
+  )
+}
+
+export function MoonIcon(): React.JSX.Element {
+  return (
+    <svg {...iconProps()}>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+    </svg>
+  )
+}
+
+export function PrinterIcon(): React.JSX.Element {
+  return (
+    <svg {...iconProps()}>
+      <path d="M6.5 8.5V3.5h11v5" />
+      <rect x="3.5" y="8.5" width="17" height="8" rx="1.5" />
+      <path d="M6.5 14.5h11v6h-11z" />
     </svg>
   )
 }
