@@ -68,6 +68,8 @@ const api = {
       ipcRenderer.invoke('photos:importWithOffset', trackId, pending, offsetMinutes),
     getDataUri: (photoId: number): Promise<string> =>
       ipcRenderer.invoke('photos:getDataUri', photoId),
+    getThumbnailDataUri: (photoId: number): Promise<string> =>
+      ipcRenderer.invoke('photos:getThumbnailDataUri', photoId),
     updateCaption: (photoId: number, caption: string): Promise<Photo> =>
       ipcRenderer.invoke('photos:updateCaption', photoId, caption)
   },

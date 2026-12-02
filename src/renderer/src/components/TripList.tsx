@@ -64,8 +64,11 @@ async function buildTripSummary(tripId: number): Promise<TripSummary> {
 
   const photoLists = await Promise.all(sorted.map((t) => window.api.photos.list(t.id)))
   const firstWithPhotos = photoLists.find((photos) => photos.length > 0)
+  // The downscaled thumbnail endpoint, not the full-resolution one the gallery/lightbox use — a
+  // phone camera original can be several megabytes, which made this card's photo painfully slow
+  // (or effectively never) to appear for exactly the trips whose first photo was a big original.
   const photoDataUri = firstWithPhotos
-    ? await window.api.photos.getDataUri(firstWithPhotos[0].id)
+    ? await window.api.photos.getThumbnailDataUri(firstWithPhotos[0].id)
     : null
 
   return { dateRangeLabel, states, photoDataUri }

@@ -14,6 +14,7 @@ import { cleanErrorMessage } from '../cleanErrorMessage'
 import { formatTrackDate } from '../formatTrackDate'
 import { splitTrackIntoSegments } from '../../../shared/splitTrackSegments'
 import { groupTracksByState } from '../../../shared/groupTracksByState'
+import { computeTrackStats } from '../../../shared/trackStats'
 import { addBaseLayers, attachClickToZoom, trackColor } from '../mapBaseLayers'
 import TrackDetail from './TrackDetail'
 
@@ -208,6 +209,11 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
   // Frames the overview map on whichever state group is currently expanded, or the whole trip
   // when none is — re-fitting bounds only (the drawn lines above are untouched either way, so
   // every day's route stays visible regardless of which group is open; only the camera moves).
+  // Also depends on `selectedTrack`: the map-build effect above tears down and recreates the map
+  // object whenever it changes (e.g. navigating back from a track's detail page), and a freshly
+  // built Leaflet map has no view set until something fits bounds on it — without this dependency
+  // here too, that fresh map sat framed at nothing (blank) until some other state happened to
+  // change.
   useEffect(() => {
     const map = overviewMapRef.current
     if (!map) return
@@ -227,7 +233,7 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
     } else {
       map.setView([0, 0], 2)
     }
-  }, [openState, stateGroups, overviewPoints, tracks])
+  }, [openState, stateGroups, overviewPoints, tracks, selectedTrack])
 
   useEffect(() => {
     // A GPX-upload session is scoped to the trip it was started from — switching trips (or
@@ -390,20 +396,36 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
   }
 
   // Shared by both the state accordion and the plain single-state fallback list below, so a
-  // track row looks and behaves identically either way.
-  const renderTrackRow = (track: Track): React.JSX.Element => (
-    <li key={track.id} className="track-row">
-      <span
-        className="track-color-swatch"
-        style={{ backgroundColor: trackColor(trackIndexById.get(track.id) ?? 0) }}
-        aria-hidden="true"
-      />
-      <button type="button" className="track-name" onClick={() => setSelectedTrack(track)}>
-        {track.name}
-      </button>
-      <span className="track-date">{track.date}</span>
-    </li>
-  )
+  // track row looks and behaves identically either way. Styled as a day card (date eyebrow, serif
+  // name, distance/elevation line) per the approved Track List Option A mockup, rather than a
+  // plain swatch-plus-link row.
+  const renderTrackRow = (track: Track): React.JSX.Element => {
+    const dayNumber = (trackIndexById.get(track.id) ?? 0) + 1
+    const points = overviewPoints.get(track.id)
+    const stats = points && points.length > 0 ? computeTrackStats(points) : null
+    return (
+      <li key={track.id} className="track-row">
+        <button type="button" className="track-row-button" onClick={() => setSelectedTrack(track)}>
+          <span
+            className="track-color-swatch"
+            style={{ backgroundColor: trackColor(trackIndexById.get(track.id) ?? 0) }}
+            aria-hidden="true"
+          />
+          <span className="track-row-date">
+            Day {dayNumber} &mdash; {formatTrackDate(track.date)}
+          </span>
+          <span className="track-row-name">{track.name}</span>
+          {stats && (
+            <span className="track-row-stats">
+              {stats.distanceMiles.toFixed(1)} mi
+              {stats.elevationGainFeet !== null &&
+                ` · ${Math.round(stats.elevationGainFeet).toLocaleString()} ft`}
+            </span>
+          )}
+        </button>
+      </li>
+    )
+  }
 
   if (selectedTrack) {
     return (

@@ -1,4 +1,4 @@
-import { ipcMain, dialog, BrowserWindow } from 'electron'
+import { ipcMain, dialog, BrowserWindow, nativeImage } from 'electron'
 import { readFile } from 'fs/promises'
 import { basename, extname } from 'path'
 import { getDb, pingDb } from './db'
@@ -517,6 +517,29 @@ export function registerIpcHandlers(): void {
     const mime = IMAGE_MIME_TYPES[extname(photo.filepath).toLowerCase()] ?? 'image/jpeg'
     return `data:${mime};base64,${buffer.toString('base64')}`
   })
+
+  // Phone camera photos commonly land as multi-megabyte originals (several thousand pixels on a
+  // side) — fine for the full-size gallery/lightbox view (getDataUri above), but shipping one of
+  // those over IPC just to paint a 150px-tall trip-card background made that thumbnail agonizingly
+  // slow to appear (or never finish) for exactly the trips whose first photo happened to be a big
+  // original. Downscaling here, once, keeps the trip list fast regardless of source resolution.
+  ipcMain.handle(
+    'photos:getThumbnailDataUri',
+    async (_event, photoId: number): Promise<string> => {
+      const photo = repository.getPhoto(photoId)
+      if (!photo) throw new Error(`Photo ${photoId} not found`)
+      const buffer = await readFile(photo.filepath)
+      const image = nativeImage.createFromBuffer(buffer)
+      const { width, height } = image.getSize()
+      const THUMBNAIL_MAX_DIMENSION = 480
+      const scale = Math.min(1, THUMBNAIL_MAX_DIMENSION / Math.max(width, height))
+      const resized =
+        scale < 1
+          ? image.resize({ width: Math.round(width * scale), height: Math.round(height * scale) })
+          : image
+      return `data:image/jpeg;base64,${resized.toJPEG(82).toString('base64')}`
+    }
+  )
 
   ipcMain.handle(
     'messages:importCsv',

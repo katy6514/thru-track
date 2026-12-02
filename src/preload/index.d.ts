@@ -57,6 +57,7 @@ interface Api {
       offsetMinutes: number
     ) => Promise<PhotoImportResult>
     getDataUri: (photoId: number) => Promise<string>
+    getThumbnailDataUri: (photoId: number) => Promise<string>
     updateCaption: (photoId: number, caption: string) => Promise<Photo>
   }
   messages: {
