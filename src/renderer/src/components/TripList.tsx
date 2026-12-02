@@ -2,11 +2,16 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Trip } from '../../../shared/types'
 import { stateForPoint } from '../../../shared/stateForPoint'
 import { cleanErrorMessage } from '../cleanErrorMessage'
+import { buildRouteSketchPaths } from '../routeSketch'
 
 interface TripSummary {
   dateRangeLabel: string | null
   states: string[]
   photoDataUri: string | null
+  // Only computed when there's no photo (see buildTripSummary) — a line-art impression of the
+  // trip's route, drawn from the same sampled points used for `states` above, shown in the card's
+  // photo area instead of a flat color block.
+  routeSketchPaths: string[] | null
 }
 
 function formatTripDate(dateStr: string): string {
@@ -38,7 +43,9 @@ async function loadTripsWithSummaries(
 // round trips per trip, done in parallel, is cheap.
 async function buildTripSummary(tripId: number): Promise<TripSummary> {
   const tracks = await window.api.tracks.list(tripId)
-  if (tracks.length === 0) return { dateRangeLabel: null, states: [], photoDataUri: null }
+  if (tracks.length === 0) {
+    return { dateRangeLabel: null, states: [], photoDataUri: null, routeSketchPaths: null }
+  }
 
   const sorted = [...tracks].sort((a, b) => a.date.localeCompare(b.date))
   const firstDate = sorted[0].date
@@ -70,8 +77,12 @@ async function buildTripSummary(tripId: number): Promise<TripSummary> {
   const photoDataUri = firstWithPhotos
     ? await window.api.photos.getThumbnailDataUri(firstWithPhotos[0].id)
     : null
+  // Reuses the same sampled points fetched above for `states` rather than fetching every track's
+  // full point list again — an impression of the route's shape, not a precise map, so sampling a
+  // few tracks is plenty and keeps this page's cost the same as before this feature existed.
+  const routeSketchPaths = photoDataUri ? null : buildRouteSketchPaths(samplePoints)
 
-  return { dateRangeLabel, states, photoDataUri }
+  return { dateRangeLabel, states, photoDataUri, routeSketchPaths }
 }
 
 interface TripListProps {
@@ -248,7 +259,22 @@ function TripList({ onSelectTrip, onShowHowTo }: TripListProps): React.JSX.Eleme
                   ? ({ '--trip-photo': `url(${summary.photoDataUri})` } as React.CSSProperties)
                   : undefined
               }
-            />
+            >
+              {!summary?.photoDataUri &&
+                summary?.routeSketchPaths &&
+                summary.routeSketchPaths.length > 0 && (
+                  <svg
+                    className="trip-name-sketch"
+                    viewBox="0 0 100 100"
+                    preserveAspectRatio="xMidYMid meet"
+                    aria-hidden="true"
+                  >
+                    {summary.routeSketchPaths.map((d, i) => (
+                      <path key={i} d={d} />
+                    ))}
+                  </svg>
+                )}
+            </div>
             <div className="trip-name-content">
               <span className="trip-name-text">{trip.name}</span>
               {summary?.dateRangeLabel && (
