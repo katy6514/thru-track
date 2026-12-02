@@ -1,36 +1,42 @@
 /* Self-hosted via @fontsource rather than linking fonts.googleapis.com — this app works fully
    offline, so its fonts ship in the app bundle instead of being fetched from Google at runtime.
    Only the weights/styles actually used by the rules below are pulled in. */
+@import '@fontsource/fraunces/400.css';
+@import '@fontsource/fraunces/600.css';
+@import '@fontsource/fraunces/700.css';
+@import '@fontsource/fraunces/900.css';
 @import '@fontsource/lora/400.css';
 @import '@fontsource/lora/400-italic.css';
 @import '@fontsource/lora/600.css';
 @import '@fontsource/lora/700.css';
-@import '@fontsource/plus-jakarta-sans/400.css';
-@import '@fontsource/plus-jakarta-sans/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
 @import '@fontsource/ibm-plex-mono/400.css';
 
 /* Theme tokens. The app switches between the dark and light blocks below by setting
    data-theme="dark" | "light" on the root element (see src/renderer/src/theme.ts) based on local
    clock time, not OS preference — so a bare :root fallback (matching the dark block, the app's
-   original look) is defined first in case anything paints before that attribute is set. Accent
-   colors used only on the map (Leaflet layers, composited over always-light map tiles) are left
-   as plain hex in main.css/TrackDetail.tsx and intentionally don't participate in this system. */
+   original look) is defined first in case anything paints before that attribute is set.
+   --accent-photo/--accent-message/--accent-danger/--accent-note are a separate semantic system
+   (map-pin/status colors established independently of the page's own brand palette) and
+   deliberately don't follow the terracotta/moss redesign below — see their own usage for why. */
 :root {
   --ev-c-white: #ffffff;
   --ev-c-white-soft: #f8f8f8;
   --ev-c-white-mute: #f2f2f2;
 
-  --ev-c-black: #070503;
-  --ev-c-black-soft: #100d08;
-  --ev-c-black-mute: #1e1a14;
+  --ev-c-black: #1e1915;
+  --ev-c-black-soft: #29221c;
+  --ev-c-black-mute: #332b24;
 
-  --ev-c-gray-1: #928f8a;
-  --ev-c-gray-2: #2f281b;
-  --ev-c-gray-3: #26211a;
+  --ev-c-gray-1: #3d342b;
+  --ev-c-gray-2: #473c32;
+  --ev-c-gray-3: #3a3128;
 
-  --ev-c-text-1: #f9f8f7;
-  --ev-c-text-2: #928f8a;
-  --ev-c-text-3: rgba(249, 248, 247, 0.38);
+  --ev-c-text-1: #f5f5f5;
+  --ev-c-text-2: #a3a3a3;
+  --ev-c-text-3: rgba(245, 245, 245, 0.38);
 
   --ev-button-alt-border: transparent;
   --ev-button-alt-text: var(--ev-c-text-1);
@@ -43,9 +49,10 @@
   --color-background-soft: var(--ev-c-black-soft);
   --color-background-mute: var(--ev-c-black-mute);
   --color-text: var(--ev-c-text-1);
+  --shadow-color: rgba(0, 0, 0, 0.45);
 
-  --accent-trail: #495940;
-  --accent-trail-label: #a9e382;
+  --accent-trail: #e2855c;
+  --accent-trail-label: #9bc086;
   --accent-note: #f5a623;
   --accent-note-hover: #ffc266;
   --accent-photo: #4ade80;
@@ -54,12 +61,8 @@
   --accent-message-hover: #fde047;
   --accent-danger: #ff6b6b;
 
-  /* Darker than light mode's sage primary — #afbea5 read as too bright against this near-black
-     palette, so dark mode uses the same deep forest green as light mode's accent instead. The
-     foreground flips to a light color to match: near-black text (fine on light sage) would be
-     unreadable on a dark green fill. */
-  --color-primary: #495940;
-  --color-primary-foreground: #f9f8f7;
+  --color-primary: #e2855c;
+  --color-primary-foreground: #1e1915;
 }
 
 :root[data-theme='dark'] {
@@ -67,17 +70,17 @@
   --ev-c-white-soft: #f8f8f8;
   --ev-c-white-mute: #f2f2f2;
 
-  --ev-c-black: #070503;
-  --ev-c-black-soft: #100d08;
-  --ev-c-black-mute: #1e1a14;
+  --ev-c-black: #1e1915;
+  --ev-c-black-soft: #29221c;
+  --ev-c-black-mute: #332b24;
 
-  --ev-c-gray-1: #928f8a;
-  --ev-c-gray-2: #2f281b;
-  --ev-c-gray-3: #26211a;
+  --ev-c-gray-1: #3d342b;
+  --ev-c-gray-2: #473c32;
+  --ev-c-gray-3: #3a3128;
 
-  --ev-c-text-1: #f9f8f7;
-  --ev-c-text-2: #928f8a;
-  --ev-c-text-3: rgba(249, 248, 247, 0.38);
+  --ev-c-text-1: #f5f5f5;
+  --ev-c-text-2: #a3a3a3;
+  --ev-c-text-3: rgba(245, 245, 245, 0.38);
 
   --ev-button-alt-border: transparent;
   --ev-button-alt-text: var(--ev-c-text-1);
@@ -90,9 +93,10 @@
   --color-background-soft: var(--ev-c-black-soft);
   --color-background-mute: var(--ev-c-black-mute);
   --color-text: var(--ev-c-text-1);
+  --shadow-color: rgba(0, 0, 0, 0.45);
 
-  --accent-trail: #495940;
-  --accent-trail-label: #a9e382;
+  --accent-trail: #e2855c;
+  --accent-trail-label: #9bc086;
   --accent-note: #f5a623;
   --accent-note-hover: #ffc266;
   --accent-photo: #4ade80;
@@ -101,29 +105,28 @@
   --accent-message-hover: #fde047;
   --accent-danger: #ff6b6b;
 
-  --color-primary: #495940;
-  --color-primary-foreground: #f9f8f7;
+  --color-primary: #e2855c;
+  --color-primary-foreground: #1e1915;
 }
 
-/* Light palette: a clean, neutral grayscale "paper" ground — no color tint on the background or
-   gray scale (the sage tint this used to carry has been removed); accent colors below still
-   carry all the color in this theme. */
+/* Light palette: warm sand/paper ground with a terracotta primary accent and moss-green labels —
+   see the approved design canvas (ThruTrack Redesign) for the source mockup this was built from. */
 :root[data-theme='light'] {
   --ev-c-white: #ffffff;
   --ev-c-white-soft: #f8f8f8;
   --ev-c-white-mute: #f2f2f2;
 
-  --ev-c-black: #1b1b1f;
-  --ev-c-black-soft: #222222;
-  --ev-c-black-mute: #282828;
+  --ev-c-black: #efe7d6;
+  --ev-c-black-soft: #f8f2e4;
+  --ev-c-black-mute: #e9dec4;
 
-  --ev-c-gray-1: #e4eae1;
-  --ev-c-gray-2: #ebebeb;
-  --ev-c-gray-3: #e7e7ee;
+  --ev-c-gray-1: #f1e3d3;
+  --ev-c-gray-2: #d7c6a8;
+  --ev-c-gray-3: #e3d5b8;
 
-  --ev-c-text-1: #000000;
-  --ev-c-text-2: #878787;
-  --ev-c-text-3: rgba(0, 0, 0, 0.42);
+  --ev-c-text-1: #121212;
+  --ev-c-text-2: #595959;
+  --ev-c-text-3: rgba(18, 18, 18, 0.42);
 
   --ev-button-alt-border: transparent;
   --ev-button-alt-text: var(--ev-c-text-1);
@@ -132,13 +135,14 @@
   --ev-button-alt-hover-text: var(--ev-c-text-1);
   --ev-button-alt-hover-bg: var(--ev-c-gray-2);
 
-  --color-background: #fdfdfd;
-  --color-background-soft: #f5f5f5;
-  --color-background-mute: #edf0f4;
+  --color-background: var(--ev-c-black);
+  --color-background-soft: var(--ev-c-black-soft);
+  --color-background-mute: var(--ev-c-black-mute);
   --color-text: var(--ev-c-text-1);
+  --shadow-color: rgba(42, 36, 32, 0.14);
 
-  --accent-trail: #495940;
-  --accent-trail-label: #495940;
+  --accent-trail: #a8472c;
+  --accent-trail-label: #4b6442;
   --accent-note: #a8680a;
   --accent-note-hover: #8a5508;
   --accent-photo: #157a3d;
@@ -147,8 +151,8 @@
   --accent-message-hover: #78350f;
   --accent-danger: #d13c3c;
 
-  --color-primary: #afbea5;
-  --color-primary-foreground: #040302;
+  --color-primary: #a8472c;
+  --color-primary-foreground: #ffffff;
 }
 
 *,
@@ -164,22 +168,22 @@ ul {
   padding: 0;
 }
 
-/* Two-font system, same pairing used throughout the app's own docs/guide content: a geometric
-   display sans for headings and interactive controls (the "signage" layer — titles, buttons,
-   labels), and a humanist serif for the reading experience (journal entries, prose) —
-   since this app's real content is what a hiker wrote and read, that deserves a text face built
-   for reading, not a UI grotesque. */
+/* Three-font system: Fraunces (a warm, slightly organic serif) marks the handful of "big identity"
+   moments — the page's own H1, a trip's name, the journal's drop-cap — Inter runs everything else
+   in the UI chrome (buttons, labels, nav), and Lora is reserved for the journal prose itself, so
+   the hiker's own writing reads in a distinct, reading-oriented face from the surrounding app. */
 :root {
-  --font-display: 'Plus Jakarta Sans', 'Century Gothic', 'Avenir Next Condensed', 'Trebuchet MS',
-    sans-serif;
+  --font-serif-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-display: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-body: Lora, Georgia, 'Iowan Old Style', 'Palatino Linotype', Palatino, serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas,
-    Liberation Mono, monospace;
+  --font-mono:
+    'IBM Plex Mono', ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono,
+    monospace;
 
-  /* Sage Green theme radius: large surfaces (cards, panels, menus) use the full value; smaller
-     controls (buttons, inputs, thumbnails) use a reduced tier so they don't look pill-shaped. */
-  --radius: 1.4rem;
-  --radius-sm: calc(var(--radius) - 8px);
+  /* Large surfaces (trip cards, the title card, panels, dropdown menus) use the full value;
+     buttons/inputs/small thumbnails use the smaller tier. */
+  --radius: 18px;
+  --radius-sm: 8px;
   --radius-full: 999px;
 }
 
@@ -202,7 +206,15 @@ button {
   font-family: var(--font-display);
 }
 
-h1,
+/* The one "big identity" heading level — a page's own title (Trips, a track's name) — gets the
+   serif; h2-h4 stay in the sans UI font (see the rule just above) since they're section headings
+   within the chrome, not a page's own name. */
+h1 {
+  font-family: var(--font-serif-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
 h2 {
   font-weight: 700;
   letter-spacing: -0.005em;
