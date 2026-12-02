@@ -19,6 +19,7 @@ interface Api {
   pingDb: () => Promise<{ dbPath: string; sqliteVersion: string }>
   trips: {
     create: (name: string) => Promise<Trip>
+    createDemo: () => Promise<Trip>
     list: () => Promise<Trip[]>
     listArchived: () => Promise<Trip[]>
     rename: (id: number, name: string) => Promise<Trip>

@@ -12,6 +12,7 @@ import {
 } from './photoUploadServer'
 import { interpolatePosition } from '../shared/positionInterpolator'
 import { groupPhotosByTripDate } from '../shared/groupPhotosByTripDate'
+import { createDemoTrip } from './demoData'
 import {
   detectTimezoneOffset,
   suggestBetterTrack,
@@ -45,6 +46,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('db:ping', () => pingDb())
 
   ipcMain.handle('trips:create', (_event, name: string) => repository.createTrip(name))
+  ipcMain.handle('trips:createDemo', () => createDemoTrip(repository))
   ipcMain.handle('trips:list', () => repository.listTrips())
   ipcMain.handle('trips:listArchived', () => repository.listArchivedTrips())
   ipcMain.handle('trips:rename', (_event, id: number, name: string) =>

@@ -21,6 +21,7 @@ const api = {
   pingDb: (): Promise<{ dbPath: string; sqliteVersion: string }> => ipcRenderer.invoke('db:ping'),
   trips: {
     create: (name: string): Promise<Trip> => ipcRenderer.invoke('trips:create', name),
+    createDemo: (): Promise<Trip> => ipcRenderer.invoke('trips:createDemo'),
     list: (): Promise<Trip[]> => ipcRenderer.invoke('trips:list'),
     listArchived: (): Promise<Trip[]> => ipcRenderer.invoke('trips:listArchived'),
     rename: (id: number, name: string): Promise<Trip> =>
