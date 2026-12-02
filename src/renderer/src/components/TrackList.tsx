@@ -406,22 +406,26 @@ function TrackList({ trip, onBack }: TrackListProps): React.JSX.Element {
     return (
       <li key={track.id} className="track-row">
         <button type="button" className="track-row-button" onClick={() => setSelectedTrack(track)}>
+          {/* Matches the color of this track's own line on the overview map above (see
+              trackColor in mapBaseLayers.ts), so a track reads as the same thing in both
+              places — as a border rather than a separate dot so it reads as marking the text
+              beside it rather than its own listed item. */}
           <span
-            className="track-color-swatch"
-            style={{ backgroundColor: trackColor(trackIndexById.get(track.id) ?? 0) }}
-            aria-hidden="true"
-          />
-          <span className="track-row-date">
-            Day {dayNumber} &mdash; {formatTrackDate(track.date)}
-          </span>
-          <span className="track-row-name">{track.name}</span>
-          {stats && (
-            <span className="track-row-stats">
-              {stats.distanceMiles.toFixed(1)} mi
-              {stats.elevationGainFeet !== null &&
-                ` · ${Math.round(stats.elevationGainFeet).toLocaleString()} ft`}
+            className="track-row-text"
+            style={{ borderLeftColor: trackColor(trackIndexById.get(track.id) ?? 0) }}
+          >
+            <span className="track-row-date">
+              Day {dayNumber} &mdash; {formatTrackDate(track.date)}
             </span>
-          )}
+            <span className="track-row-name">{track.name}</span>
+            {stats && (
+              <span className="track-row-stats">
+                {stats.distanceMiles.toFixed(1)} mi
+                {stats.elevationGainFeet !== null &&
+                  ` · ${Math.round(stats.elevationGainFeet).toLocaleString()} ft`}
+              </span>
+            )}
+          </span>
         </button>
       </li>
     )

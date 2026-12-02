@@ -63,6 +63,12 @@
 
   --color-primary: #e2855c;
   --color-primary-foreground: #1e1915;
+
+  /* Dedicated (not --ev-c-text-2/--accent-trail-label) so the trip card's date range and state
+     tag get extra contrast margin against the card surface without changing those shared tokens'
+     many other uses elsewhere. ~9.5:1 and ~10:1 against --color-background-soft. */
+  --trip-card-meta: #c9c9c9;
+  --trip-card-tag: #b9d9a8;
 }
 
 :root[data-theme='dark'] {
@@ -107,6 +113,9 @@
 
   --color-primary: #e2855c;
   --color-primary-foreground: #1e1915;
+
+  --trip-card-meta: #c9c9c9;
+  --trip-card-tag: #b9d9a8;
 }
 
 /* Light palette: warm sand/paper ground with a terracotta primary accent and moss-green labels —
@@ -149,10 +158,16 @@
   --accent-photo-hover: #0f5c2e;
   --accent-message: #a16207;
   --accent-message-hover: #78350f;
-  --accent-danger: #d13c3c;
+  /* Darkened from #d13c3c — as plain text (.error, journal/timeline error notices) directly on
+     --color-background it was 3.86:1, below the 4.5:1 text threshold. 5.51:1 at this value. */
+  --accent-danger: #ad2727;
 
   --color-primary: #a8472c;
   --color-primary-foreground: #ffffff;
+
+  /* ~9.4:1 and ~7.7:1 against --color-background-soft — see the dark block's token comment. */
+  --trip-card-meta: #3f3f3f;
+  --trip-card-tag: #3a5233;
 }
 
 *,

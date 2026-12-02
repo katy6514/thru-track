@@ -159,8 +159,14 @@ button:disabled {
   color: var(--color-text);
 }
 
+/* .trip-name is itself a <button>, so without an explicit background-color here the generic
+   button:hover rule above (same specificity tier, but with an extra type selector) wins the
+   cascade and silently repaints the whole card in its darkened color-mix() tint — which the date
+   range and state text were never designed to sit on. Pin it back to the card's own surface so
+   only the border changes on hover. */
 .trip-name:hover {
   border-color: var(--color-primary);
+  background-color: var(--color-background-soft);
 }
 
 /* Set as a --trip-photo custom property per row (see TripList.tsx) since a plain div can't take
@@ -172,6 +178,24 @@ button:disabled {
   background-image: var(--trip-photo, none);
   background-size: cover;
   background-position: center;
+}
+
+/* A line-art impression of the trip's route (see routeSketch.ts), shown here only when the trip
+   has no uploaded photo — fills the same card header area a photo would, rather than leaving it a
+   flat color block. */
+.trip-name-sketch {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.trip-name-sketch path {
+  fill: none;
+  stroke: var(--accent-trail);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .trip-name-content {
@@ -187,17 +211,18 @@ button:disabled {
   font-weight: 700;
 }
 
+/* Inter, not --font-body (Lora) — Lora is reserved for the hiker's own journal prose elsewhere
+   in the app; stacking it here under the Fraunces title fought with both faces at once. */
 .trip-date-range {
-  font-family: var(--font-body);
-  font-style: italic;
+  font-family: var(--font-display);
   font-size: 13px;
-  color: var(--ev-c-text-2);
+  color: var(--trip-card-meta);
 }
 
 .trip-states {
   font-size: 10px;
   font-weight: 600;
-  color: var(--accent-trail-label);
+  color: var(--trip-card-tag);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   margin-top: 4px;
@@ -493,9 +518,6 @@ button:disabled {
    serif name, then a distance/elevation line, stacked top to bottom instead of one flat row. */
 .track-row-button {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
   width: 100%;
   padding: 14px 16px;
   background: none;
@@ -509,14 +531,14 @@ button:disabled {
   background-color: var(--color-background-mute);
 }
 
-/* Matches the color of this track's own line on the overview map above (see trackColor in
-   mapBaseLayers.ts), so a track reads as the same thing in both places. */
-.track-color-swatch {
-  width: 10px;
-  height: 10px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  margin-bottom: 2px;
+/* The border color itself is set inline per row (see renderTrackRow) to match this track's own
+   line on the overview map — this just owns the shared width/spacing. */
+.track-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border-left: 3px solid;
+  padding-left: 12px;
 }
 
 .track-row-date {
@@ -710,7 +732,10 @@ button:disabled {
 
 .track-delete-button {
   background-color: var(--accent-danger);
-  color: var(--ev-c-white);
+  /* Theme-aware (not hardcoded white) — dark theme's --accent-danger is light enough that white
+     text on it fails contrast (2.78:1); --color-primary-foreground already picks the right text
+     color per theme the same way the primary button does. */
+  color: var(--color-primary-foreground);
 }
 
 .track-delete-button:hover {
@@ -783,6 +808,39 @@ button:disabled {
   border-radius: var(--radius);
   overflow: hidden;
   box-shadow: 0 10px 28px var(--shadow-color);
+}
+
+/* Leaflet's own controls (zoom +/-, the basemap-layer switcher, attribution) ship with a fixed
+   white/black look that doesn't follow data-theme — left alone they read as foreign objects
+   against the app's dark theme in particular. Zoom and attribution are plain boxes/text so they
+   retheme directly; the layer-switcher icon is a baked raster sprite (white background, dark
+   line art) with no color hooks, so it's flipped with invert() in dark theme instead — a common,
+   effective trick for exactly this kind of fixed third-party icon. */
+.leaflet-bar a,
+.leaflet-control-layers {
+  background-color: var(--color-background-soft);
+  border-color: var(--ev-c-gray-2) !important;
+}
+
+.leaflet-bar a {
+  color: var(--color-text);
+}
+
+.leaflet-bar a:hover {
+  background-color: var(--color-background-mute);
+}
+
+.leaflet-control-attribution {
+  background-color: var(--color-background-soft) !important;
+  color: var(--ev-c-text-2);
+}
+
+.leaflet-control-attribution a {
+  color: var(--color-text);
+}
+
+:root[data-theme='dark'] .leaflet-control-layers-toggle {
+  filter: invert(0.85);
 }
 
 /* Shown over the right half of the map (instead of the shared .side-panel column) when a photo
@@ -943,6 +1001,14 @@ button:disabled {
   background-color: var(--color-background);
 }
 
+/* Same specificity collision as .trip-name:hover above — this is a single-class <button> selector,
+   so without pinning it here the generic button:hover rule (which has an extra type selector) wins
+   the cascade and repaints the empty-placeholder state (no photo loaded yet) with its darkened
+   color-mix() tint instead of staying neutral. Invisible once a photo loads and covers it. */
+.photo-gallery-thumb-button:hover {
+  background-color: var(--color-background);
+}
+
 .photo-gallery-thumb {
   display: block;
   width: 100%;
@@ -964,6 +1030,9 @@ button:disabled {
   font-size: 12px;
   background-color: transparent;
   border: 1px solid transparent;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .photo-gallery-caption-input:hover,
